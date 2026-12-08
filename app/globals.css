@@ -22,65 +22,82 @@
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
 
-  /* Huruf sistem, bukan web font: menghormati setelan huruf OS yang dipasang
-     pengguna low vision, dan nol request jaringan. */
+  /* Source Serif 4 (OFL), disajikan dari berkas sendiri di /fonts: nol request
+     ke pihak ketiga. Cadangannya huruf serif sistem, jadi isi tetap terbaca
+     sebelum berkas terunduh dan menghormati setelan huruf OS. */
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", "Noto Serif", serif;
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial,
     sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* ── Palet pilihan pemilik produk, bernomor 1 sampai 6 ──
-     Arahan penyesuaian cukup menyebut nomornya ("ganti 6 jadi ...").
-     Rasio kontras (WCAG 2.1):
-       1 vs 5 = 9,16 · 1 vs putih = 10,92 · 1 vs 6 = 7,93 · 1 vs 4 = 7,73
-       2 sampai 6 di bawah 3 terhadap latar terang mana pun, jadi HANYA untuk
-       latar, garis dekoratif, dan aksen, tidak pernah untuk teks. */
-  --color-p1: #363b58; /* teks, merek, tombol utama */
-  --color-p2: #a2a8b4; /* garis dekoratif tegas, ikon pasif */
-  --color-p3: #c1c5ce; /* garis dekoratif */
-  --color-p4: #d5d9e4; /* latar bagian, hover */
-  --color-p5: #ecebe9; /* latar halaman */
-  --color-p6: #e7dac7; /* aksen hangat: sorotan, ilustrasi */
+  /* ── Palet Broadsheet: kertas, tinta, dan dua tinta cetak ──
+     Arah desain 1b (artifact "Astara: empat arah redesign"). Nomor p1 sampai p6
+     dipertahankan supaya arahan penyesuaian cukup menyebut nomornya.
+     Rasio kontras (WCAG 2.1), dihitung ulang untuk palet ini:
+       tinta vs kertas = 14,86 · tinta redup vs kertas = 5,83 · putih vs aksi = 6,39
+       aksi vs kertas = 5,72 · tinta tebal vs putih = 14,07 · cyan garis vs kertas = 3,65
+     p2 sampai p4 dan p6 di bawah 3 terhadap kertas, jadi HANYA untuk latar,
+     garis dekoratif, dan aksen, tidak pernah untuk teks. */
+  --color-p1: #2d2b2b; /* kaki halaman, chip aktif */
+  --color-p2: #9b9797; /* ikon pasif, titik dekoratif */
+  --color-p3: #d7d3d3; /* garis dekoratif */
+  --color-p4: #eae7e7; /* latar bagian, hover */
+  --color-p5: #f3f2f2; /* kertas: latar halaman */
+  --color-p6: #cbeeff; /* cyan pucat: sorotan */
 
-  /* ── Peran, dipetakan ke palet ──
-     Dua nada turunan warna 1 (lebih terang, hue sama) mengisi kebutuhan yang
-     tidak bisa dipenuhi 2 sampai 6: teks sekunder dan batas kendali. */
+  /* ── Peran, dipetakan ke palet ── */
   --color-canvas: var(--color-p5);
-  --color-ink: var(--color-p1);
-  --color-ink-muted: #565b70; /* 1 lebih terang. 5,64 vs 5 · 4,76 vs 4 */
+  --color-ink: #201e1d;
+  --color-ink-muted: #605d5d; /* 5,83 vs kertas · 5,38 vs p4 */
   --color-surface: #ffffff; /* kartu dan kendali */
   --color-surface-alt: var(--color-p4);
   --color-line: var(--color-p3); /* DEKORATIF SAJA */
-  --color-line-control: #6b7080; /* 1 lebih terang. 4,14 vs 5 · 3,50 vs 4 (>= 3) */
+  --color-line-control: #6b6868; /* 4,94 vs kertas (>= 3) */
 
   --color-brand: var(--color-p1);
-  --color-on-brand: #ffffff; /* 10,92 di atas 1 */
-  --color-on-brand-focus: var(--color-p6); /* cincin fokus di atas 1, 7,93 */
+  --color-on-brand: #ffffff; /* 14,07 di atas p1 */
+  --color-on-brand-focus: #99e0ff; /* cincin fokus di atas p1, 9,69 */
   --color-accent: var(--color-p6);
+  --color-merek: #d82071; /* tanda merek dan nama Astara */
 
   /* ── Aksi dan fokus ──
-     Tombol utama berisi 1. Cincin fokus juga 1: terlihat karena JARAKNYA
-     2px dari tombol, duduk di latar terang. */
-  --color-action: var(--color-p1);
-  --color-focus-ring: var(--color-p1);
+     Tombol utama berisi cyan tua (putih di atasnya 6,39). Cyan terang #0088b0
+     hanya 4,08 dengan teks putih, jadi tidak dipakai sebagai isian tombol.
+     Cincin fokus sewarna aksi; terlihat karena JARAKNYA 2px dari tombol. */
+  --color-action: #006786;
+  --color-focus-ring: #006786;
 
-  /* ── Penilaian: SATU-SATUNYA warna semantik di produk ──
-     garis vs isian (WCAG 1.4.11): tidak 4,86 · catatan 3,57 · dapat 4,47 · belum 3,71
-     "Tidak dapat diakses" memakai oranye karat, bukan merah menyala, supaya
-     memperingatkan tanpa memicu panik. #E76F51 hanya 2,93 vs latar, jadi
-     teks dan garisnya memakai varian yang lebih gelap. */
-  --color-tidak-ink: #9c3a1e; /* 6,16 di isian */
-  --color-tidak-fill: #fdefea;
-  --color-tidak-line: #b5452b;
-  --color-catatan-ink: #7a4a00; /* 6,80 di isian */
-  --color-catatan-fill: #fdf3e2;
+  /* ── Penilaian: warna semantik untuk "bisakah saya ke sana" ──
+     Hanya badge penilaian, penanda peta, dan hitungan di beranda yang memakainya.
+     Status bukti (di bawah) sengaja memakai cyan dan magenta, bukan ini.
+     garis vs kertas (WCAG 1.4.11): tidak 4,90 · catatan 3,52 · dapat 3,86 · belum 3,22
+     Garis "catatan" memakai #b07400, bukan kuning #c99a00 (hanya 2,32). */
+  --color-tidak-ink: #8a1c17; /* 6,70 di isian */
+  --color-tidak-fill: #ffd0ca;
+  --color-tidak-line: #c2352b;
+  --color-catatan-ink: #5e4400; /* 7,18 di isian */
+  --color-catatan-fill: #ffe28f;
   --color-catatan-line: #b07400;
-  --color-dapat-ink: #1b5e32; /* 6,91 di isian */
-  --color-dapat-fill: #e9f4ec;
-  --color-dapat-line: #2e7d4f;
-  --color-belum-ink: #414851; /* 8,25 di isian */
-  --color-belum-fill: #f0f2f5;
-  --color-belum-line: #767d86;
+  --color-dapat-ink: #1d5e34; /* 6,02 di isian */
+  --color-dapat-fill: #c8ebd2;
+  --color-dapat-line: #2f8a50;
+  --color-belum-ink: #4a4746; /* 8,24 di kertas */
+  --color-belum-fill: transparent; /* tanpa isian: dibedakan dari bentuk tepi */
+  --color-belum-line: #8a8685;
+
+  /* ── Status bukti: seberapa yakin kita, BUKAN baik atau buruk ──
+     Cyan dan magenta, tidak pernah hijau atau merah. Tiap status juga punya
+     ikon dan bentuk tepi sendiri (penuh, putus-putus), jadi terbaca tanpa warna.
+     Teks di isian: ok 5,89 · sengketa 6,62. Garis netral #7d7979 3,85 vs kertas. */
+  --color-bukti-ok-ink: #006786;
+  --color-bukti-ok-fill: #e9f8ff;
+  --color-bukti-ok-line: #0088b0;
+  --color-bukti-sengketa-ink: #aa0b56;
+  --color-bukti-sengketa-fill: #fff1f4;
+  --color-bukti-sengketa-line: #d6006c;
+  --color-bukti-belum-ink: #605d5d;
+  --color-bukti-belum-line: #7d7979;
 
   /* ── Data demonstrasi: sengaja asing dari dua kosakata di atas ── */
   --color-demo-ink: #4a3b00; /* 9,83 di demo-bg */
@@ -124,6 +141,32 @@
      = kelas 1 2 3 4 6 8 12 16. Kelas lain jangan dipakai. */
 }
 
+/* Source Serif 4, huruf variabel: satu berkas melayani bobot 200 sampai 900. */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Gaya dasar dan komponen masuk cascade layer supaya utility Tailwind tetap
    bisa menimpanya. Gaya di luar layer selalu menang atas utility. */
 @layer base {
@@ -139,7 +182,7 @@
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
-    font-family: var(--font-sans);
+    font-family: var(--font-serif);
     font-size: var(--text-body);
     line-height: 1.5;
   }
@@ -160,7 +203,7 @@
   }
 
   a {
-    color: var(--color-brand);
+    color: var(--color-action);
     text-decoration-line: underline;
     text-underline-offset: 0.15em;
   }
@@ -252,7 +295,7 @@
   .card-link:hover {
     background: var(--color-surface-alt);
     border-color: var(--color-line-control);
-    box-shadow: 0 10px 24px -14px rgb(54 59 88 / 0.45);
+    box-shadow: 0 10px 24px -14px rgb(32 30 29 / 0.35);
     translate: 0 -2px;
   }
   .card-link:active {
@@ -288,7 +331,7 @@
   }
   :where(a, button).rounded-pill:hover {
     translate: 0 -1px;
-    box-shadow: 0 6px 16px -8px rgb(54 59 88 / 0.5);
+    box-shadow: 0 6px 16px -8px rgb(32 30 29 / 0.4);
   }
   :where(a, button).rounded-pill:active {
     translate: 0 0;
@@ -385,7 +428,7 @@
   font: inherit;
 }
 .leaflet-container a {
-  color: var(--color-brand);
+  color: var(--color-action);
 }
 /* Tautan "Buka laporan tempat" di popup penanda berdiri sendiri, bukan di
    dalam kalimat, jadi sasaran sentuhnya 48px seperti tautan lain. */
@@ -426,7 +469,7 @@
   height: 3rem;
   line-height: 3rem;
   font-size: 1.75rem;
-  color: var(--color-brand);
+  color: var(--color-ink);
   background: var(--color-surface);
 }
 .leaflet-container .leaflet-bar a + a {
@@ -459,7 +502,7 @@
 
 /* Latar di balik dialog panduan: warna 1, tembus pandang. */
 .panduan::backdrop {
-  background: rgb(54 59 88 / 0.6);
+  background: rgb(32 30 29 / 0.6);
 }
 .panduan[open] {
   animation: panduan-masuk 300ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -506,7 +549,7 @@
    supaya tetap terbaca sebagai dropdown. */
 .pilih {
   padding-inline-end: 1.125rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23363b58' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201e1d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right center;
   background-size: 0.875rem;

@@ -90,6 +90,14 @@ export function IconClock() {
   );
 }
 
+export function IconCircleDashed() {
+  return (
+    <Svg>
+      <circle cx="12" cy="12" r="9.5" strokeDasharray="3 2.2" />
+    </Svg>
+  );
+}
+
 export function IconArrowsOpposed() {
   return (
     <Svg>

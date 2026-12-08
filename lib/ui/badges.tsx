@@ -3,7 +3,7 @@ import type { AttributeStatus, ProfileCode, Verdict } from "./api/types";
 import { verdictWithProfile } from "./copy";
 import { cx } from "./cx";
 import { formatDate } from "./format";
-import { IconArrowsOpposed, IconClock, IconShield, VERDICT_ICON } from "./icons";
+import { IconArrowsOpposed, IconCircleDashed, IconClock, IconShield, VERDICT_ICON } from "./icons";
 
 // ── Badge penilaian ─────────────────────────────────────────────────────────
 // Satu-satunya tempat warna semantik dipakai. Ikon berbentuk khas + teks +
@@ -11,7 +11,7 @@ import { IconArrowsOpposed, IconClock, IconShield, VERDICT_ICON } from "./icons"
 // "Belum dapat dipastikan" bergaris putus-putus, sama dengan tepi kartu tempat
 // dan penanda peta, supaya pembedanya tetap terbaca tanpa warna.
 
-const VERDICT_CLASS: Record<Verdict, string> = {
+export const VERDICT_CLASS: Record<Verdict, string> = {
   tidak_dapat_diakses: "text-tidak-ink bg-tidak-fill border-tidak-line",
   dengan_catatan: "text-catatan-ink bg-catatan-fill border-catatan-line",
   dapat_diakses: "text-dapat-ink bg-dapat-fill border-dapat-line",
@@ -50,12 +50,12 @@ export function VerdictBadge({
 }
 
 // ── Badge status bukti ──────────────────────────────────────────────────────
-// SENGAJA TANPA WARNA SEMANTIK. Badge "terverifikasi" TIDAK hijau.
-// Naluri semua orang akan membuatnya hijau. Tapi atribut terverifikasi bisa
-// berarti "tidak ada ramp" — yang justru menghasilkan penilaian merah untuk
-// kursi roda. Hijau di sini akan bertabrakan dengan badge penilaian di baris
-// yang sama dan membuat pengguna membaca "aman" padahal isinya hambatan.
-// Status bukti menjawab "seberapa kita tahu", bukan "baik atau buruk".
+// Menjawab "seberapa yakin kita", BUKAN "baik atau buruk": karena itu cyan dan
+// magenta, tidak pernah hijau atau merah. Hijau di sini akan bertabrakan dengan
+// badge penilaian di baris yang sama: atribut terverifikasi bisa berarti
+// "tidak ada ramp", yang justru menghasilkan penilaian merah untuk kursi roda.
+// Selain warna, tiap status punya ikon dan bentuk tepi sendiri: tepi penuh
+// (terverifikasi, bersengketa) atau putus-putus (perlu ditinjau, belum diperiksa).
 // Jangan "diperbaiki" jadi hijau.
 
 export function EvidenceBadge({
@@ -69,7 +69,7 @@ export function EvidenceBadge({
 }) {
   if (disputed) {
     return (
-      <Chip className="border-line-control bg-surface-alt text-ink">
+      <Chip className="border-bukti-sengketa-line bg-bukti-sengketa-fill text-bukti-sengketa-ink">
         <IconArrowsOpposed />
         Bersengketa · Terakhir diperiksa {formatDate(lastVerifiedAt)}
       </Chip>
@@ -77,7 +77,7 @@ export function EvidenceBadge({
   }
   if (status === "terverifikasi") {
     return (
-      <Chip className="border-line-control bg-surface-alt text-ink">
+      <Chip className="border-bukti-ok-line bg-bukti-ok-fill text-bukti-ok-ink">
         <IconShield />
         Terverifikasi · Diperiksa {formatDate(lastVerifiedAt)}
       </Chip>
@@ -85,14 +85,15 @@ export function EvidenceBadge({
   }
   if (status === "perlu_ditinjau_ulang") {
     return (
-      <Chip className="border-line-control bg-surface-alt text-ink">
+      <Chip className="border-dashed border-bukti-ok-line bg-transparent text-bukti-ok-ink">
         <IconClock />
         Perlu ditinjau ulang · Terakhir diperiksa {formatDate(lastVerifiedAt)}
       </Chip>
     );
   }
   return (
-    <Chip className="border-dashed border-line-control bg-transparent text-ink-muted">
+    <Chip className="border-dashed border-bukti-belum-line bg-transparent text-bukti-belum-ink">
+      <IconCircleDashed />
       Belum terverifikasi · Belum pernah diperiksa
     </Chip>
   );

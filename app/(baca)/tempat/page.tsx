@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPlaces } from "@/lib/ui/api/server";
-import { PROFILES, VERDICTS, isProfile, type PlaceSummary, type ProfileCode } from "@/lib/ui/api/types";
+import { PROFILES, VERDICTS, isProfile, type PlaceSummary, type ProfileCode, type Verdict } from "@/lib/ui/api/types";
 import { Button, ButtonLink } from "@/lib/ui/button";
 import { PROFILE_LABEL, VERDICT_LABEL } from "@/lib/ui/copy";
 import { cx } from "@/lib/ui/cx";
@@ -26,14 +26,21 @@ type Search = Awaited<PageProps<"/tempat">["searchParams"]>;
 function parse(sp: Search) {
   const profile = isProfile(sp.profil) ? sp.profil : null;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  return { profile, q };
+  // Tautan hitungan di beranda membuka daftar yang sudah disaring menurut penilaian.
+  const penilaian = VERDICTS.find((v) => v === sp.penilaian) ?? null;
+  return { profile, q, penilaian };
 }
 
-function href(profile: ProfileCode, q: string) {
+function href(profile: ProfileCode, q: string, penilaian: Verdict | null = null) {
   const p = new URLSearchParams({ profil: profile });
   if (q) p.set("q", q);
+  if (penilaian) p.set("penilaian", penilaian);
   return `/tempat?${p}`;
 }
+
+const CHIP = "inline-flex min-h-12 items-center rounded-pill border-2 px-5 font-semibold no-underline";
+const CHIP_AKTIF = "border-brand bg-brand text-on-brand";
+const CHIP_BIASA = "border-line-control bg-surface text-ink hover:border-brand hover:bg-surface-alt";
 
 export async function generateMetadata({ searchParams }: PageProps<"/tempat">): Promise<Metadata> {
   const { profile } = parse(await searchParams);
@@ -49,7 +56,7 @@ function summarize(places: PlaceSummary[], profile: ProfileCode): string {
 }
 
 export default async function Page({ searchParams }: PageProps<"/tempat">) {
-  const { profile, q } = parse(await searchParams);
+  const { profile, q, penilaian } = parse(await searchParams);
 
   if (!profile) {
     return (
@@ -57,7 +64,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
         <LatarDoodle />
         <h1 className="text-screen">Daftar tempat</h1>
         <PilihProfilVisual
-          hrefs={Object.fromEntries(PROFILES.map((p) => [p, href(p, q)])) as Record<ProfileCode, string>}
+          hrefs={Object.fromEntries(PROFILES.map((p) => [p, href(p, q, penilaian)])) as Record<ProfileCode, string>}
         />
       </div>
     );
@@ -65,11 +72,12 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
 
   const all = await getPlaces(profile);
   const needle = q.toLowerCase();
-  const places = needle
+  const cocokNama = needle
     ? all.filter((p) => `${p.name} ${p.category ?? ""}`.toLowerCase().includes(needle))
     : all;
+  const places = penilaian ? cocokNama.filter((p) => p.verdict === penilaian) : cocokNama;
   const summary = summarize(all, profile);
-  const hrefs = Object.fromEntries(PROFILES.map((p) => [p, href(p, q)])) as Record<ProfileCode, string>;
+  const hrefs = Object.fromEntries(PROFILES.map((p) => [p, href(p, q, penilaian)])) as Record<ProfileCode, string>;
 
   return (
     <div className="space-y-8">
@@ -89,6 +97,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
 
       <form method="get" action="/tempat" role="search" className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="profil" value={profile} />
+        {penilaian ? <input type="hidden" name="penilaian" value={penilaian} /> : null}
         <div className="min-w-0 flex-1 basis-64">
           <label htmlFor="cari" className="block font-semibold">
             Cari nama atau jenis tempat
@@ -108,24 +117,43 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
 
       {/* Pintasan pencarian per jenis tempat: satu ketukan, tanpa mengetik.
           Hanya tautan ke ?q=, tidak ada yang disimpan di peramban. */}
-      <nav aria-label="Pintasan jenis tempat">
+      <nav aria-label="Pintasan jenis tempat" className="space-y-2">
+        <p className="text-meta font-semibold">Jenis tempat</p>
         <ul className="flex flex-wrap gap-2">
           {JENIS.map((j) => {
             const aktif = q.toLowerCase() === j.q;
             return (
               <li key={j.label}>
                 <Link
-                  href={href(profile, j.q)}
+                  href={href(profile, j.q, penilaian)}
                   aria-current={aktif ? "true" : undefined}
                   scroll={false}
-                  className={cx(
-                    "inline-flex min-h-12 items-center rounded-pill border-2 px-5 font-semibold no-underline",
-                    aktif
-                      ? "border-brand bg-brand text-on-brand"
-                      : "border-line-control bg-surface text-ink hover:border-brand hover:bg-surface-alt",
-                  )}
+                  className={cx(CHIP, aktif ? CHIP_AKTIF : CHIP_BIASA)}
                 >
                   {j.label}
+                  {aktif ? <span className="sr-only"> (dipilih)</span> : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <nav aria-label="Saring menurut penilaian" className="space-y-2">
+        <p className="text-meta font-semibold">Penilaian untuk {PROFILE_LABEL[profile]}</p>
+        <ul className="flex flex-wrap gap-2">
+          {[null, ...VERDICTS].map((v) => {
+            const aktif = v === penilaian;
+            const jumlah = v ? cocokNama.filter((p) => p.verdict === v).length : cocokNama.length;
+            return (
+              <li key={v ?? "semua"}>
+                <Link
+                  href={href(profile, q, v)}
+                  aria-current={aktif ? "true" : undefined}
+                  scroll={false}
+                  className={cx(CHIP, aktif ? CHIP_AKTIF : CHIP_BIASA)}
+                >
+                  {v ? VERDICT_LABEL[v] : "Semua"} ({jumlah})
                   {aktif ? <span className="sr-only"> (dipilih)</span> : null}
                 </Link>
               </li>
@@ -142,12 +170,14 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
 
       <section aria-labelledby="judul-daftar" className="space-y-4">
         <h2 id="judul-daftar" className="text-section">
-          {q ? `${places.length} tempat cocok dengan “${q}”` : `${places.length} tempat`}
+          {q || penilaian
+            ? `${places.length} tempat cocok${q ? ` dengan “${q}”` : ""}${penilaian ? `, ${VERDICT_LABEL[penilaian].toLowerCase()}` : ""}`
+            : `${places.length} tempat`}
         </h2>
         {places.length === 0 ? (
           <div className="space-y-2 rounded-md border border-line p-4">
-            <p>{q ? `Tidak ada tempat yang cocok dengan “${q}”.` : "Belum ada tempat di koridor ini."}</p>
-            {q ? (
+            <p>{q || penilaian ? "Tidak ada tempat yang cocok dengan saringan ini." : "Belum ada tempat di koridor ini."}</p>
+            {q || penilaian ? (
               <Link href={href(profile, "")} className="inline-flex min-h-12 items-center">
                 Tampilkan semua tempat
               </Link>
