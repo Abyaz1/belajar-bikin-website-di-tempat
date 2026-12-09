@@ -33,23 +33,23 @@ export interface MapPlace {
 // literal di dalam SVG). Ubah keduanya bersamaan.
 const SHAPE: Record<Verdict, { fill: string; line: string; path: string }> = {
   tidak_dapat_diakses: {
-    fill: "#fdefea",
-    line: "#b5452b",
+    fill: "#ffd0ca",
+    line: "#c2352b",
     path: '<path d="M8.2 2.5h7.6l5.7 5.7v7.6l-5.7 5.7H8.2l-5.7-5.7V8.2z"/><path d="M7.5 12h9" stroke-width="3"/>',
   },
   dengan_catatan: {
-    fill: "#fdf3e2",
+    fill: "#ffe28f",
     line: "#b07400",
     path: '<path d="M12 2.5 22 20.5H2z"/><path d="M12 9.5v5"/><path d="M12 17.6v.1" stroke-width="3"/>',
   },
   dapat_diakses: {
-    fill: "#e9f4ec",
-    line: "#2e7d4f",
+    fill: "#c8ebd2",
+    line: "#2f8a50",
     path: '<circle cx="12" cy="12" r="9.5"/><path d="m7.5 12.5 3 3 6-6.5"/>',
   },
   belum_dapat_dipastikan: {
-    fill: "#f0f2f5",
-    line: "#767d86",
+    fill: "#ffffff",
+    line: "#8a8685",
     path: '<circle cx="12" cy="12" r="9.5" stroke-dasharray="3 2.2"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .9-1 1.6v.5"/><path d="M12 17v.1" stroke-width="3"/>',
   },
 };

@@ -1,62 +1,33 @@
 import type { CSSProperties } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { getPlace, getPlaces } from "@/lib/ui/api/server";
-import { PROFILES, isProfile, type PlaceDetail, type PlaceSummary } from "@/lib/ui/api/types";
-import { VerdictBadge } from "@/lib/ui/badges";
+import { getPlaces } from "@/lib/ui/api/server";
+import { PROFILES, VERDICTS, isProfile, type PlaceSummary, type ProfileCode } from "@/lib/ui/api/types";
+import { VERDICT_CLASS, VerdictBadge } from "@/lib/ui/badges";
 import { COOKIE_PANDUAN } from "@/lib/ui/cara-kerja";
-import { PROFILE_TITLE, valueSentence } from "@/lib/ui/copy";
-import { IconSearch } from "@/lib/ui/icons";
-import { IlustrasiKursiRoda } from "@/lib/ui/ilustrasi";
-import { LatarDoodle } from "@/lib/ui/latar-doodle";
+import { PROFILE_LABEL, VERDICT_LABEL } from "@/lib/ui/copy";
+import { cx } from "@/lib/ui/cx";
+import { IconSearch, VERDICT_ICON } from "@/lib/ui/icons";
 import { PanduanAwal } from "@/lib/ui/panduan-awal";
+import { ProfilePicker } from "@/lib/ui/profile-picker";
 
-// L1 beranda. Hero berteks dengan kolom pencarian yang langsung membuka daftar
-// tempat, satu tempat unggulan, lalu angka koridor dan alasan memakai Astara.
-// Kunjungan pertama menampilkan sapaan panduan singkat yang ramah.
+// L1 beranda, arah desain 1b "Daftar dulu": jawabannya terbaca sebelum peta
+// dibuka. Satu kolom pencarian, hitungan penilaian untuk profil yang aktif
+// (tiap hitungan membuka daftar yang sudah disaring), lalu beberapa tempat.
+// Kunjungan pertama menampilkan sapaan panduan singkat.
 
-const JENIS = [
-  { value: "", label: "Semua jenis" },
-  { value: "kampus", label: "Kampus" },
-  { value: "halte", label: "Halte" },
-  { value: "fasilitas kesehatan", label: "Fasilitas kesehatan" },
-];
+const BANYAK_TEMPAT = 4;
 
-/**
- * Tempat unggulan: kampus UNPAD Dipatiukur, tempat hackathon ini berlangsung.
- * Kalau tidak ada di data, tempat yang paling banyak kondisi fisiknya diperiksa.
- */
-const POLA_UNPAD = [/^universitas pad[j]?ad?jaran/i, /unpad|pad[j]?ad?jaran/i];
-
-function pilihUnggulan(places: PlaceSummary[]): PlaceSummary | null {
-  for (const pola of POLA_UNPAD) {
-    const kampus = places.find((p) => p.category === "kampus" && pola.test(p.name.replace(/^\[Contoh\]\s*/, "")));
-    if (kampus) return kampus;
-  }
-  const diperiksa = (p: PlaceSummary) => (p.status_counts?.terverifikasi ?? 0) + (p.status_counts?.perlu_ditinjau_ulang ?? 0);
-  return [...places].sort((a, b) => diperiksa(b) - diperiksa(a))[0] ?? null;
+/** Tempat yang paling banyak kondisi fisiknya sudah diperiksa tampil lebih dulu. */
+function diperiksa(p: PlaceSummary): number {
+  return (p.status_counts?.terverifikasi ?? 0) + (p.status_counts?.perlu_ditinjau_ulang ?? 0);
 }
 
-function adalahUnpad(nama: string): boolean {
-  return POLA_UNPAD[1].test(nama);
+function daftarHref(profile: ProfileCode, penilaian?: string) {
+  const p = new URLSearchParams({ profil: profile });
+  if (penilaian) p.set("penilaian", penilaian);
+  return `/tempat?${p}`;
 }
-
-/**
- * Foto ilustrasi kampus UNPAD Dipatiukur dari Wikimedia Commons. BUKAN foto
- * bukti: tidak melewati pemeriksaan keaslian, jadi selalu dilabeli ilustrasi
- * dan diberi atribusi sesuai lisensinya.
- */
-const FOTO_UNPAD = {
-  src: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Unpad_Dipati_Ukur_Main_Campus.jpg/1280px-Unpad_Dipati_Ukur_Main_Campus.jpg",
-  alt: "Gedung kampus Universitas Padjadjaran di Jalan Dipati Ukur, Bandung",
-  diambil: "24 Februari 2017",
-  penulis: "Medelam",
-  sumber: "https://commons.wikimedia.org/wiki/File:Unpad_Dipati_Ukur_Main_Campus.jpg",
-  lisensi: "CC BY-SA 4.0",
-  lisensiUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-};
-
-const FIELD = "pilih block w-full min-h-12 appearance-none bg-transparent text-meta font-semibold text-ink sm:text-body";
 
 export default async function Page({ searchParams }: PageProps<"/">) {
   const raw = (await searchParams).profil;
@@ -64,177 +35,149 @@ export default async function Page({ searchParams }: PageProps<"/">) {
   const sudahPanduan = (await cookies()).get(COOKIE_PANDUAN)?.value === "1";
 
   let places: PlaceSummary[] = [];
+  let gagal = false;
   try {
     places = await getPlaces(profile);
   } catch {
-    places = [];
-  }
-  const ringkas = pilihUnggulan(places);
-  let unggulan: PlaceDetail | null = null;
-  if (ringkas) {
-    try {
-      unggulan = await getPlace(ringkas.id, profile);
-    } catch {
-      unggulan = null;
-    }
+    gagal = true;
   }
 
-  const nilai = (code: string) => unggulan?.attributes.find((a) => a.code === code)?.current_value ?? null;
-  const foto = unggulan?.attributes.find((a) => a.photo_url);
-  const unpad = unggulan ? adalahUnpad(unggulan.name) : false;
+  const hitung = (v: (typeof VERDICTS)[number]) => places.filter((p) => p.verdict === v).length;
+  const teratas = [...places].sort((a, b) => diperiksa(b) - diperiksa(a)).slice(0, BANYAK_TEMPAT);
+  const hrefs = Object.fromEntries(PROFILES.map((p) => [p, `/?profil=${p}`])) as Record<ProfileCode, string>;
 
   return (
     <>
-      <div className="space-y-16 md:space-y-24">
-        <LatarDoodle />
-
-        {/* ── Hero beranda ── */}
-        <section className="relative isolate flex flex-col">
-          <div className="relative z-10 mx-auto max-w-3xl space-y-4 px-2 pt-2 text-center md:space-y-6 md:px-4 md:pt-8">
-            <h1 style={{ "--i": 0 } as CSSProperties} className="masuk text-hero text-ink">
-              Periksa kondisi tempat sebelum berangkat
-            </h1>
-
-            <p style={{ "--i": 1 } as CSSProperties} className="masuk mx-auto max-w-xl text-body text-ink-muted md:text-card md:font-normal">
-              Anak tangga, ramp, lebar pintu, dan jalur pemandu, masing-masing dengan foto, tanggal foto diambil, dan hasil
-              pemeriksaan keasliannya. Dimulai dari koridor kampus UNPAD Dipatiukur, Bandung.
-            </p>
-          </div>
-
-          <div className="relative mt-6 flex flex-1 flex-col md:mt-8">
-            <form
-              method="get"
-              action="/tempat"
-              role="search"
-              aria-label="Cari tempat"
-              style={{ "--i": 2 } as CSSProperties}
-              className="masuk relative z-10 mx-auto grid w-full max-w-xl grid-cols-1 items-center gap-1 rounded-lg border border-line bg-surface p-2 text-start sm:grid-cols-[1fr_1fr_auto] sm:gap-0"
+      <div className="space-y-12 md:space-y-16">
+        <section className="space-y-6 rounded-lg bg-bukti-ok-fill px-5 py-8 md:px-10 md:py-12">
+          <h1 style={{ "--i": 0 } as CSSProperties} className="masuk text-hero text-ink">
+            Mau ke mana hari ini?
+          </h1>
+          <p style={{ "--i": 1 } as CSSProperties} className="masuk max-w-xl text-body text-ink-muted">
+            Anak tangga, ramp, lebar pintu, dan jalur pemandu di koridor kampus UNPAD Dipatiukur, Bandung. Tiap kondisi
+            berfoto, bertanggal, dan sudah lolos pemeriksaan keaslian.
+          </p>
+          <form
+            method="get"
+            action="/tempat"
+            role="search"
+            aria-label="Cari tempat"
+            style={{ "--i": 2 } as CSSProperties}
+            className="masuk flex max-w-2xl flex-col gap-2 rounded-lg border border-line-control bg-surface p-2 sm:flex-row sm:items-center"
+          >
+            <input type="hidden" name="profil" value={profile} />
+            <label className="block min-w-0 flex-1 rounded-md px-3 py-1">
+              <span className="block text-label font-normal text-ink-muted">Cari tempat</span>
+              <input
+                name="q"
+                type="search"
+                placeholder="Nama tempat atau jenisnya"
+                className="block min-h-12 w-full bg-transparent text-body text-ink placeholder:text-ink-muted"
+              />
+            </label>
+            <button
+              type="submit"
+              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-pill bg-action px-6 font-semibold text-on-brand hover:opacity-90"
             >
-              <label className="block rounded-md px-2 py-1 hover:bg-surface-alt sm:px-3 sm:border-e sm:border-line">
-                <span className="block text-label font-normal text-ink-muted">Profil kebutuhan</span>
-                <select name="profil" defaultValue={profile} className={FIELD}>
-                  {PROFILES.map((p) => (
-                    <option key={p} value={p}>
-                      {PROFILE_TITLE[p]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block rounded-md px-2 py-1 hover:bg-surface-alt sm:px-3">
-                <span className="block text-label font-normal text-ink-muted">Jenis tempat</span>
-                <select name="q" defaultValue="" className={FIELD}>
-                  {JENIS.map((j) => (
-                    <option key={j.label} value={j.value}>
-                      {j.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="submit"
-                className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 self-center rounded-pill bg-action px-4 font-semibold text-on-brand hover:opacity-90 sm:ms-2 sm:size-12 sm:px-0"
-              >
-                <IconSearch />
-                <span className="sm:sr-only">Cari</span>
-              </button>
-            </form>
-
-            {/* Tempat unggulan */}
-            <div className="relative z-10 mx-auto mt-10 w-[min(19rem,calc(100%-2rem))] pb-6 md:mt-12">
-              {unggulan ? (
-                <article className="card-link overflow-hidden rounded-lg border border-line bg-surface p-2">
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-p4">
-                    {unpad ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={FOTO_UNPAD.src} alt={FOTO_UNPAD.alt} decoding="async" className="h-full w-full object-cover" />
-                    ) : foto?.photo_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={foto.photo_url} alt={foto.photo_alt ?? ""} decoding="async" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full flex-col items-center justify-center gap-1 text-ink-muted">
-                        <IlustrasiKursiRoda className="h-2/3 w-auto" />
-                        <span className="text-label font-normal">Foto tempat belum ada</span>
-                      </div>
-                    )}
-                    {unggulan.is_demo_seed ? (
-                      <span className="absolute end-2 top-2 rounded-sm bg-demo-bg px-2 py-1 text-label text-demo-ink">Demo</span>
-                    ) : null}
-                    {unpad ? (
-                      <span className="absolute start-2 top-2 rounded-sm bg-surface px-2 py-1 text-label text-ink">
-                        Foto ilustrasi
-                      </span>
-                    ) : null}
-                  </div>
-                  {unpad ? (
-                    <p className="relative z-10 px-3 pt-2 text-start text-label font-normal text-ink-muted">
-                      Diambil {FOTO_UNPAD.diambil}. Foto:{" "}
-                      <a href={FOTO_UNPAD.sumber}>{FOTO_UNPAD.penulis}, Wikimedia Commons</a>,{" "}
-                      <a href={FOTO_UNPAD.lisensiUrl}>{FOTO_UNPAD.lisensi}</a>. Bukan foto bukti pemeriksaan.
-                    </p>
-                  ) : null}
-                  <div className="space-y-3 p-3 text-start">
-                    <div>
-                      <h2 className="text-card">
-                        <Link
-                          href={`/tempat/${encodeURIComponent(unggulan.id)}?profil=${profile}`}
-                          className="stretch text-ink no-underline hover:underline"
-                        >
-                          {unggulan.name}
-                        </Link>
-                      </h2>
-                      <p className="text-label font-normal text-ink-muted">
-                        {[unggulan.category, unggulan.address].filter(Boolean).join(" · ")}
-                      </p>
-                    </div>
-                    <ul className="space-y-1 border-y border-line py-2 text-label font-normal text-ink-muted">
-                      {["step_count", "ramp_wheelchair", "door_width_band"].map((c) => (
-                        <li key={c}>{valueSentence(c, nilai(c))}</li>
-                      ))}
-                    </ul>
-                    <div className="flex items-center justify-between gap-2">
-                      <VerdictBadge verdict={unggulan.verdict} profile={profile} />
-                    </div>
-                    <p className="text-label text-ink">
-                      Lihat laporan <span aria-hidden="true" className="panah">›</span>
-                    </p>
-                  </div>
-                </article>
-              ) : (
-                <div className="rounded-lg border border-line bg-surface p-6 text-center text-meta text-ink-muted">
-                  Data tempat belum dapat dimuat.
-                </div>
-              )}
-              <p className="mx-auto mt-6 flex w-fit items-center gap-2 rounded-pill bg-action py-1 ps-1 pe-4 text-label text-on-brand">
-                <span className="inline-flex size-10 items-center justify-center rounded-pill bg-surface text-card font-bold text-ink">
-                  {places.length}
-                </span>
-                tempat di koridor ini
-              </p>
-            </div>
-          </div>
+              <IconSearch />
+              Cari
+            </button>
+          </form>
         </section>
 
-        {/* Bagian bawah dibuat ringkas: tiga poin dan satu tautan ke Cara kerja. */}
-        <section aria-labelledby="kenapa" className="space-y-8 pb-8">
-          <h2 id="kenapa" className="text-display text-ink">
+        <section aria-labelledby="judul-ringkasan" className="space-y-5">
+          <div className="space-y-4">
+            <h2 id="judul-ringkasan" className="text-display text-ink">
+              {gagal ? "Data tempat belum dapat dimuat" : `${places.length} tempat di koridor ini`}
+            </h2>
+            <ProfilePicker current={profile} hrefs={hrefs} />
+          </div>
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {VERDICTS.map((v) => {
+              const Ikon = VERDICT_ICON[v];
+              return (
+                <li key={v}>
+                  <Link
+                    href={daftarHref(profile, v)}
+                    className={cx(
+                      "flex h-full min-h-12 flex-col gap-2 rounded-lg border-2 p-4 no-underline hover:opacity-90",
+                      VERDICT_CLASS[v],
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <Ikon />
+                      <span className="text-display leading-none">{hitung(v)}</span>
+                    </span>
+                    <span className="text-label">
+                      {VERDICT_LABEL[v]}
+                      <span className="sr-only"> untuk {PROFILE_LABEL[profile]}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-meta text-ink-muted">
+            Penilaian dihitung menurut profil {PROFILE_LABEL[profile]}. Ganti profilnya, hitungannya ikut berubah.
+          </p>
+        </section>
+
+        <section aria-labelledby="judul-tempat" className="space-y-4">
+          <h2 id="judul-tempat" className="text-section">
+            Mulai dari sini
+          </h2>
+          {teratas.length === 0 ? (
+            <p className="rounded-lg border border-line bg-surface p-6 text-meta text-ink-muted">
+              {gagal ? "Coba muat ulang halaman ini sebentar lagi." : "Belum ada tempat di koridor ini."}
+            </p>
+          ) : (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {teratas.map((p, i) => (
+                <li
+                  key={p.id}
+                  className="card-link flex items-center justify-between gap-4 rounded-lg border border-line-control bg-surface p-4"
+                >
+                  <div className="min-w-0 space-y-2">
+                    <h3 className="text-card">
+                      <Link
+                        href={`/tempat/${encodeURIComponent(p.id)}?profil=${profile}`}
+                        className="stretch text-ink no-underline hover:underline"
+                      >
+                        {p.name}
+                      </Link>
+                    </h3>
+                    {p.category ? <p className="text-meta text-ink-muted">{p.category}</p> : null}
+                    <VerdictBadge key={profile} verdict={p.verdict} profile={profile} stempel={i} />
+                  </div>
+                  <span aria-hidden="true" className="panah text-section text-ink-muted">
+                    ›
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link href={daftarHref(profile)} className="inline-flex min-h-12 items-center gap-2 font-semibold">
+            Lihat semua tempat <span aria-hidden="true" className="panah">›</span>
+          </Link>
+        </section>
+
+        <section aria-labelledby="kenapa" className="space-y-6 pb-8">
+          <h2 id="kenapa" className="text-section text-ink">
             Fakta berbukti di balik setiap penilaian
           </h2>
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid gap-3 md:grid-cols-3">
             {[
               { judul: "Dipilih manusia", isi: "Model hanya mengusulkan nilai dari foto. Kontributor yang memilih." },
               { judul: "Ditolak dengan angka", isi: "Sembilan pemeriksaan keaslian tiap foto. Yang gagal disertai nilai terukurnya." },
               { judul: "Dinilai sesuai kebutuhan", isi: "Fakta yang sama dinilai berbeda untuk tiap profil kebutuhan." },
             ].map((p) => (
-              <li key={p.judul} className="space-y-2 rounded-lg bg-surface p-5">
+              <li key={p.judul} className="space-y-2 rounded-lg border border-line bg-surface p-5">
                 <h3 className="text-card">{p.judul}</h3>
                 <p className="text-meta text-ink-muted">{p.isi}</p>
               </li>
             ))}
           </ul>
-          <Link
-            href="/cara-kerja"
-            className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-action px-6 font-semibold text-on-brand no-underline hover:opacity-90"
-          >
+          <Link href="/cara-kerja" className="inline-flex min-h-12 items-center gap-2 font-semibold">
             Lihat cara kerja <span aria-hidden="true" className="panah">›</span>
           </Link>
         </section>

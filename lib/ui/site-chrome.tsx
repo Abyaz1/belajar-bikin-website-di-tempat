@@ -9,7 +9,7 @@ import { cx } from "./cx";
 function BrandMark() {
   return (
     <svg viewBox="0 0 32 32" width="2.25rem" height="2.25rem" aria-hidden="true" focusable="false" className="shrink-0">
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="var(--color-p1)" />
+      <rect x="1" y="1" width="30" height="30" rx="9" fill="var(--color-merek)" />
       <path d="M11 25V9.5A1.5 1.5 0 0 1 12.5 8h7A1.5 1.5 0 0 1 21 9.5V25" fill="none" stroke="#ffffff" strokeWidth="2.25" strokeLinejoin="round" />
       <path d="M8 25h16" stroke="#ffffff" strokeWidth="2.25" strokeLinecap="round" />
       <path d="m13 16.5 2.25 2.25L19.5 14" fill="none" stroke="var(--color-p6)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
