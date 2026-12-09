@@ -26,21 +26,6 @@ function tandaiSudahDilihat() {
 const TOMBOL =
   "inline-flex min-h-12 items-center justify-center rounded-pill px-6 font-semibold no-underline cursor-pointer";
 
-const POIN_RINGKAS = [
-  {
-    judul: "Fakta berfoto",
-    isi: "Tangga, ramp, lebar pintu, dan jalur pemandu beserta tanggal fotonya.",
-  },
-  {
-    judul: "Diperiksa keasliannya",
-    isi: "Tiap foto melewati 9 pemeriksaan sebelum tampil di laporan.",
-  },
-  {
-    judul: "Sesuai kebutuhan Anda",
-    isi: "Penilaian menyesuaikan profil kebutuhan yang Anda pilih.",
-  },
-];
-
 export function PanduanAwal({ terbuka, profilAktif }: { terbuka: boolean; profilAktif: ProfileCode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -87,27 +72,8 @@ export function PanduanAwal({ terbuka, profilAktif }: { terbuka: boolean; profil
         </div>
 
         <p className="text-meta text-ink-muted">
-          Astara mencatat kondisi pintu masuk, lift, dan toilet fasilitas publik. Kami tidak memberi label
-          &ldquo;aksesibel&rdquo; secara sepihak—setiap tempat dinilai menurut kebutuhan Anda, dan jika buktinya belum
-          lengkap, kami tulis apa adanya.
+          Setiap tempat dinilai menurut kebutuhan Anda, dan jika buktinya belum lengkap, kami tulis apa adanya.
         </p>
-
-        <ul className="grid gap-3 sm:grid-cols-3">
-          {POIN_RINGKAS.map((poin, i) => (
-            <li key={poin.judul} className="space-y-1 rounded-md bg-surface-alt p-3.5">
-              <p className="flex items-center gap-2 text-meta font-bold text-ink">
-                <span
-                  aria-hidden="true"
-                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-pill bg-accent text-label font-bold"
-                >
-                  {i + 1}
-                </span>
-                {poin.judul}
-              </p>
-              <p className="text-label font-normal text-ink-muted">{poin.isi}</p>
-            </li>
-          ))}
-        </ul>
 
         <section aria-labelledby="pilih-profil-sapaan" className="space-y-3">
           <div className="space-y-0.5">

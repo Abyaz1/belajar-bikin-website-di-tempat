@@ -16,7 +16,7 @@ import { ProfilePicker } from "@/lib/ui/profile-picker";
 // (tiap hitungan membuka daftar yang sudah disaring), lalu beberapa tempat.
 // Kunjungan pertama menampilkan sapaan panduan singkat.
 
-const BANYAK_TEMPAT = 4;
+const BANYAK_TEMPAT = 3;
 
 /** Tempat yang paling banyak kondisi fisiknya sudah diperiksa tampil lebih dulu. */
 function diperiksa(p: PlaceSummary): number {
@@ -54,8 +54,7 @@ export default async function Page({ searchParams }: PageProps<"/">) {
             Mau ke mana hari ini?
           </h1>
           <p style={{ "--i": 1 } as CSSProperties} className="masuk max-w-xl text-body text-ink-muted">
-            Anak tangga, ramp, lebar pintu, dan jalur pemandu di koridor kampus UNPAD Dipatiukur, Bandung. Tiap kondisi
-            berfoto, bertanggal, dan sudah lolos pemeriksaan keaslian.
+            Kondisi fisik tempat di koridor UNPAD Dipatiukur, berbukti foto.
           </p>
           <form
             method="get"
@@ -117,9 +116,6 @@ export default async function Page({ searchParams }: PageProps<"/">) {
               );
             })}
           </ul>
-          <p className="text-meta text-ink-muted">
-            Penilaian dihitung menurut profil {PROFILE_LABEL[profile]}. Ganti profilnya, hitungannya ikut berubah.
-          </p>
         </section>
 
         <section aria-labelledby="judul-tempat" className="space-y-4">
@@ -158,27 +154,6 @@ export default async function Page({ searchParams }: PageProps<"/">) {
           )}
           <Link href={daftarHref(profile)} className="inline-flex min-h-12 items-center gap-2 font-semibold">
             Lihat semua tempat <span aria-hidden="true" className="panah">›</span>
-          </Link>
-        </section>
-
-        <section aria-labelledby="kenapa" className="space-y-6 pb-8">
-          <h2 id="kenapa" className="text-section text-ink">
-            Fakta berbukti di balik setiap penilaian
-          </h2>
-          <ul className="grid gap-3 md:grid-cols-3">
-            {[
-              { judul: "Dipilih manusia", isi: "Model hanya mengusulkan nilai dari foto. Kontributor yang memilih." },
-              { judul: "Ditolak dengan angka", isi: "Sembilan pemeriksaan keaslian tiap foto. Yang gagal disertai nilai terukurnya." },
-              { judul: "Dinilai sesuai kebutuhan", isi: "Fakta yang sama dinilai berbeda untuk tiap profil kebutuhan." },
-            ].map((p) => (
-              <li key={p.judul} className="space-y-2 rounded-lg border border-line bg-surface p-5">
-                <h3 className="text-card">{p.judul}</h3>
-                <p className="text-meta text-ink-muted">{p.isi}</p>
-              </li>
-            ))}
-          </ul>
-          <Link href="/cara-kerja" className="inline-flex min-h-12 items-center gap-2 font-semibold">
-            Lihat cara kerja <span aria-hidden="true" className="panah">›</span>
           </Link>
         </section>
       </div>

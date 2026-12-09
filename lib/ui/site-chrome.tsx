@@ -17,17 +17,15 @@ function BrandMark() {
   );
 }
 
-// `pendek` tampil di layar sempit supaya keempat tab muat tanpa digulir.
-// Beranda tidak jadi tab: merek di kiri sudah menuju ke sana.
+// `pendek` tampil di layar sempit. Beranda tidak jadi tab: merek di kiri sudah menuju ke sana.
+// Aturan penilaian dan Cara kerja ada di kaki halaman.
 const TAB: { href: string; label: string; pendek: string; aktif: (p: string) => boolean }[] = [
   { href: "/tempat", label: "Daftar tempat", pendek: "Tempat", aktif: (p) => p.startsWith("/tempat") },
   { href: "/peta", label: "Peta", pendek: "Peta", aktif: (p) => p.startsWith("/peta") },
-  { href: "/profil", label: "Aturan penilaian", pendek: "Aturan", aktif: (p) => p.startsWith("/profil") },
-  { href: "/cara-kerja", label: "Cara kerja", pendek: "Cara kerja", aktif: (p) => p.startsWith("/cara-kerja") },
 ];
 
 /**
- * Kepala halaman: satu kartu putih membulat. Kiri merek, kanan empat tab teks
+ * Kepala halaman: satu kartu putih membulat. Kiri merek, kanan dua tab teks
  * (yang aktif bergaris bawah tebal). Satu baris navigasi saja, tanpa tombol
  * ajakan terpisah. Di halaman peta ia melayang di atas peta layar penuh.
  */
@@ -44,7 +42,7 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Navigasi utama">
-          <ul className="grid grid-cols-4 md:flex md:justify-end md:gap-2">
+          <ul className="grid grid-cols-2 md:flex md:justify-end md:gap-2">
             {TAB.map((t) => {
               const aktif = t.aktif(path);
               return (
@@ -94,10 +92,8 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Tautan kaki halaman" className="space-y-3">
-          <p className="font-bold">Jelajahi</p>
+          <p className="font-bold">Tentang</p>
           <ul className="space-y-2">
-            <li><Link className={TAUTAN} href="/peta">Peta</Link></li>
-            <li><Link className={TAUTAN} href="/tempat">Daftar tempat</Link></li>
             <li><Link className={TAUTAN} href="/profil">Aturan penilaian</Link></li>
             <li><Link className={TAUTAN} href="/cara-kerja">Cara kerja</Link></li>
           </ul>
