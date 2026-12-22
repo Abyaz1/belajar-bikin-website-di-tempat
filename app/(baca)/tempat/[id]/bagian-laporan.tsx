@@ -71,7 +71,7 @@ export function BagianPenilaian({
         </div>
       ) : null}
 
-      {place.verdict === "belum_dapat_dipastikan" && place.unknown_attributes.length > 0 ? (
+      {checkedCount > 0 && place.verdict === "belum_dapat_dipastikan" && place.unknown_attributes.length > 0 ? (
         <div className="space-y-1">
           <h3 className="text-card">Yang menentukan tapi belum diperiksa</h3>
           <p>
@@ -108,7 +108,7 @@ export function TabelTigaProfil({
         Fakta yang sama, tiga penilaian
       </h2>
       <p className="text-meta text-ink-muted">
-        Basis data tidak menyimpan kata &ldquo;dapat diakses&rdquo;. Yang tersimpan hanya kondisi fisik di bawah. Tabel
+        Basis data tidak menyimpan kata &ldquo;dapat diakses&rdquo;. Yang tersimpan hanya kondisi fisik di atas. Tabel
         ini satu kumpulan fakta yang dinilai tiga kali, saat halaman ini dibuka.
       </p>
       <table className="w-full max-w-2xl border-collapse">
@@ -162,10 +162,18 @@ export function BagianKondisiFisik({
           Kondisi fisik
         </h2>
         <p className="text-meta text-ink-muted">
-          {checkedCount} dari {attrs.length} kondisi sudah diperiksa. Setiap nilai membawa foto, hasil pemeriksaan, dan
-          tanggalnya.
+          {checkedCount} dari {attrs.length} kondisi sudah diperiksa.
+          {checkedCount > 0 ? " Rincian tiap kondisi memuat hasil pemeriksaan dan tanggalnya." : null}
         </p>
-        <LegendaTanda />
+        <details className="group">
+          <summary className="inline-flex min-h-12 list-none items-center gap-2 text-meta font-semibold [&::-webkit-details-marker]:hidden">
+            Arti tanda kondisi
+            <span aria-hidden="true" className="text-section text-ink-muted group-open:rotate-90">
+              ›
+            </span>
+          </summary>
+          <LegendaTanda />
+        </details>
       </div>
       {VANTAGES.map((v) => {
         const rows = attrs.filter((a) => attributeVantage(a.code) === v);
@@ -187,7 +195,7 @@ export function BagianKondisiFisik({
                 Satu kiriman foto menjadi bukti semua kondisi di sini, jadi
                 mengulang foto yang sama di tiap baris hanya membingungkan. */}
             <div className="overflow-hidden rounded-md border border-line bg-surface">
-              <FotoTitikPandang sumber={fotoTitikPandang(rows)} judul={VANTAGE_LABEL[v]} placeName={placeName} />
+              <FotoTitikPandang sumber={fotoTitikPandang(rows)} adaBukti={rows.some((a) => a.status !== "belum_terverifikasi")} judul={VANTAGE_LABEL[v]} placeName={placeName} />
               <ul className="px-4">
                 {rows.map((a) => (
                   <AttributeRow

@@ -141,18 +141,25 @@ export function fotoTitikPandang(rows: AttributeDetail[]): AttributeDetail | nul
 
 export function FotoTitikPandang({
   sumber,
+  adaBukti,
   judul,
   placeName,
 }: {
   sumber: AttributeDetail | null;
+  /** Ada kondisi yang sudah diperiksa di titik pandang ini. */
+  adaBukti: boolean;
   judul: string;
   placeName: string;
 }) {
   if (!sumber?.photo_url) {
     return (
-      <div className="grid h-40 place-items-center border-b-2 border-dashed border-line-control bg-surface-alt px-4 text-center text-ink-muted">
-        Belum ada foto {judul.toLowerCase()} yang lolos pemeriksaan.
-      </div>
+      <p className="border-b-2 border-dashed border-line-control bg-surface-alt px-4 py-3 text-meta text-ink-muted">
+        {/* Bukti yang lolos bisa saja tanpa foto tayang, misalnya karena wajah
+            di foto gagal dikaburkan. Jangan ditulis seolah belum ada bukti. */}
+        {adaBukti
+          ? `Foto ${judul.toLowerCase()} tidak ditayangkan. Hasil pemeriksaannya ada di rincian tiap kondisi.`
+          : `Belum ada foto ${judul.toLowerCase()} yang lolos pemeriksaan.`}
+      </p>
     );
   }
   return (
@@ -163,7 +170,7 @@ export function FotoTitikPandang({
         alt={`Foto ${judul.toLowerCase()} ${placeName}, bukti untuk kondisi di bawahnya`}
         loading="lazy"
         decoding="async"
-        className="h-72 w-full bg-surface-alt object-contain md:h-[28rem]"
+        className="h-56 w-full bg-surface-alt object-contain md:h-[28rem]"
       />
       <figcaption className="px-4 pt-3 text-meta text-ink-muted">
         Foto {judul.toLowerCase()} terbaru, diperiksa {formatDate(sumber.last_verified_at)}. Satu foto menjadi bukti untuk
@@ -190,6 +197,20 @@ export function AttributeRow({
   const label = attributeLabel(a.code, a.label);
   const { checked, osmClaim, sentence } = attributeFacts(a);
   const corroboration = corroborationText(a.corroboration_count);
+
+  // Belum diperiksa dan tidak ada catatan lain: satu baris cukup. Jejak auditnya
+  // tetap terjangkau dari halaman rincian.
+  if (!checked && !osmClaim && !a.is_disputed) {
+    return (
+      <li className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line py-2 first:border-t-0">
+        <h4 className="text-card">{label}</h4>
+        <TandaKondisi attribute={a} />
+        <Link href={detailHref} className="inline-flex min-h-12 basis-full items-center text-meta sm:basis-auto">
+          Rincian<span className="sr-only">: {label}</span>
+        </Link>
+      </li>
+    );
+  }
 
   return (
     <li className="flex flex-wrap gap-4 border-t border-line py-4 first:border-t-0">
