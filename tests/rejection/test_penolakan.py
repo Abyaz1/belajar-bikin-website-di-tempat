@@ -75,6 +75,19 @@ class TestKelas1UnggahanGaleri:
         assert b.status == 400
         assert b.kode_galat == ["FILE_TYPE_INVALID"]
 
+    @pytest.mark.parametrize("rusak", ["sampah", "terpotong"])
+    def test_jpeg_rusak_ditolak_400(self, kontributor: Kontributor, rusak):
+        """Diawali byte JPEG tetapi isinya tidak bisa dibaca. Tetap cacat bentuk,
+        bukan galat server."""
+        utuh = jpeg_bersih(seed=19)
+        berkas = {
+            "sampah": b"\xff\xd8\xff\xe0" + b"\x07" * 200,
+            "terpotong": utuh[: len(utuh) // 2],
+        }[rusak]
+        b = kontributor.kirim(berkas)
+        assert b.status == 400, b.body
+        assert b.kode_galat == ["FILE_TYPE_INVALID"]
+
     def test_ditolak_walau_semua_pemeriksaan_lain_lolos(self, kontributor: Kontributor):
         """Berkas galeri dengan koordinat, akurasi, dan waktu yang sempurna tetap
         ditolak. Yang menolak C3 sendirian, bukan gabungan beberapa kegagalan."""
@@ -313,6 +326,51 @@ class TestKelas3LokasiLuarRadius:
         b = kontributor.kirim(jpeg_bersih(seed=3903), fix_at=basi)
         assert b.status == 422
         assert "GEO_FIX_STALE" in b.kode_galat
+
+    def test_fix_gps_dari_masa_depan(self, kontributor: Kontributor):
+        b = kontributor.kirim(jpeg_bersih(seed=3904), fix_at=SEKARANG() + timedelta(days=1))
+        assert b.status == 422, b.body
+        assert b.kode_galat == ["GEO_FIX_STALE"]
+        e = b.galat("GEO_FIX_STALE")
+        assert e and e["measured"].startswith("-") and e["threshold"], e
+
+    def test_umur_fix_tidak_dilaporkan(self, kontributor: Kontributor):
+        """Tidak mengirim client_fix_at bukan jalan menghindari C6b."""
+        b = kontributor.kirim(jpeg_bersih(seed=3905), kolom={"client_fix_at": None})
+        assert b.status == 422, b.body
+        assert b.kode_galat == ["GEO_FIX_STALE"]
+        e = b.galat("GEO_FIX_STALE")
+        assert e and e["measured"] == "umur fix tidak dilaporkan", e
+
+    @pytest.mark.parametrize(
+        "kolom,nama",
+        [
+            ({"client_lat": "999"}, "lintang di luar rentang"),
+            ({"client_lon": "-180.5"}, "bujur di luar rentang"),
+            ({"client_accuracy_m": "-5"}, "akurasi negatif"),
+            ({"client_accuracy_m": "100000"}, "akurasi tidak muat kolom"),
+            ({"client_lat": None}, "hanya bujur"),
+            ({"client_lon": None}, "hanya lintang"),
+        ],
+    )
+    def test_koordinat_cacat_bentuk_ditolak_400(self, kontributor: Kontributor, kolom, nama):
+        """Nilai yang tidak mungkin berasal dari perangkat adalah cacat bentuk,
+        bukan kontribusi yang ditolak."""
+        b = kontributor.kirim(jpeg_bersih(seed=3906), kolom=kolom)
+        assert b.status == 400, f"{nama}: {b.body}"
+        assert b.kode_galat == ["FIELD_INVALID"], nama
+
+    def test_akurasi_buruk_yang_masuk_akal_tetap_422(self, kontributor: Kontributor):
+        b = kontributor.kirim(jpeg_bersih(seed=3907), akurasi=500.0)
+        assert b.status == 422, b.body
+        assert "GEO_ACCURACY_LOW" in b.kode_galat
+
+    def test_koordinat_di_belahan_bumi_lain(self, kontributor: Kontributor):
+        """Lebih dari 10.000 km tidak muat di kolom jarak, tetapi koordinatnya
+        sah. Harus ditolak karena jauh, bukan jadi galat server."""
+        b = kontributor.kirim(jpeg_bersih(seed=3908), lat=40.7, lon=-74.0)
+        assert b.status == 422, b.body
+        assert b.kode_galat == ["GEO_TOO_FAR"]
 
 
 # ==========================================================================

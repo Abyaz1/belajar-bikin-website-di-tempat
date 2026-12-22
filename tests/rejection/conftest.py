@@ -239,7 +239,11 @@ class Kontributor:
         fix_at: datetime | None = None,
         capture_method: str = "getusermedia",
         token: str | None = None,
+        kolom: dict[str, str | None] | None = None,
     ) -> Balasan:
+        """`kolom` menimpa kolom formulir mentah, diterapkan paling akhir. Nilai
+        None menghapus kolomnya. Dipakai untuk bentuk kiriman yang tidak bisa
+        dibuat lewat argumen lain, misalnya lintang tanpa bujur."""
         sekarang = datetime.now(timezone.utc)
         data: dict[str, str] = {
             "capture_token": token if token is not None else self.token(place_id, vantage),
@@ -255,6 +259,11 @@ class Kontributor:
             data["client_accuracy_m"] = str(akurasi)
         if fix_at is not None or (lat is not None):
             data["client_fix_at"] = iso(fix_at or sekarang - timedelta(seconds=5))
+        for nama, nilai in (kolom or {}).items():
+            if nilai is None:
+                data.pop(nama, None)
+            else:
+                data[nama] = nilai
 
         r = self.http.post(
             f"{BASE_URL}/api/contributions/draft",

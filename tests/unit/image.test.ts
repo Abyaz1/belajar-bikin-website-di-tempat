@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { computePhash } from '@/lib/trust/image';
+import { CitraTidakTerbaca, computePhash } from '@/lib/trust/image';
 
 /** Citra gradien 64x64 abu-abu, ditentukan sepenuhnya oleh `seed`. */
 async function citra(seed: number): Promise<Buffer> {
@@ -37,5 +37,17 @@ describe('computePhash', () => {
 
   it('melempar untuk berkas yang bukan gambar', async () => {
     await expect(computePhash(Buffer.from('bukan gambar', 'latin1'))).rejects.toThrow();
+  });
+
+  it('melempar CitraTidakTerbaca untuk JPEG yang rusak', async () => {
+    const utuh = await citra(3);
+    const rusak = {
+      'hanya penanda awal': Buffer.from([0xff, 0xd8]),
+      'isi sampah': Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]),
+      'terpotong': utuh.subarray(0, Math.floor(utuh.length / 2)),
+    };
+    for (const [nama, berkas] of Object.entries(rusak)) {
+      await expect(computePhash(berkas), nama).rejects.toBeInstanceOf(CitraTidakTerbaca);
+    }
   });
 });

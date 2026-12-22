@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { effectiveRadiusM, evaluateC7, haversineMeters } from '@/lib/trust/geo';
+import {
+  effectiveRadiusM,
+  evaluateC7,
+  galatBentukKoordinat,
+  haversineMeters,
+  jarakUntukKolom,
+} from '@/lib/trust/geo';
 
 const TEMPAT = { lat: -6.926, lon: 107.769 };
 
@@ -27,6 +33,55 @@ describe('haversineMeters', () => {
     expect(() => haversineMeters({ lat: 91, lon: 0 }, TEMPAT)).toThrow(RangeError);
     expect(() => haversineMeters({ lat: 0, lon: 181 }, TEMPAT)).toThrow(RangeError);
     expect(() => haversineMeters({ lat: Number.NaN, lon: 0 }, TEMPAT)).toThrow(RangeError);
+  });
+});
+
+describe('galatBentukKoordinat', () => {
+  const galat = (over: Partial<Parameters<typeof galatBentukKoordinat>[0]> = {}) =>
+    galatBentukKoordinat({ ...TEMPAT, accuracyM: 12, ...over });
+
+  it('menerima nilai tepat di batas rentang', () => {
+    expect(galat()).toBeNull();
+    expect(galat({ lat: 90, lon: 180 })).toBeNull();
+    expect(galat({ lat: -90, lon: -180 })).toBeNull();
+    expect(galat({ lat: 0, lon: 0, accuracyM: 0 })).toBeNull();
+    expect(galat({ accuracyM: 99_999.99 })).toBeNull();
+  });
+
+  it('menolak lintang dan bujur di luar rentang', () => {
+    expect(galat({ lat: 90.1 })).toContain('client_lat');
+    expect(galat({ lat: -999 })).toContain('client_lat');
+    expect(galat({ lon: 180.1 })).toContain('client_lon');
+    expect(galat({ lon: -999 })).toContain('client_lon');
+  });
+
+  it('menolak akurasi negatif dan yang tidak muat numeric(7,2)', () => {
+    expect(galat({ accuracyM: -5 })).toContain('client_accuracy_m');
+    // Dibulatkan Postgres jadi 100000.00, satu digit melebihi kolomnya.
+    expect(galat({ accuracyM: 99_999.995 })).toContain('client_accuracy_m');
+    expect(galat({ lat: null, lon: null, accuracyM: -5 })).toContain('client_accuracy_m');
+  });
+
+  it('menolak koordinat yang hanya terisi sebelah', () => {
+    expect(galat({ lon: null })).toContain('berpasangan');
+    expect(galat({ lat: null })).toContain('berpasangan');
+  });
+
+  it('membiarkan urusan C5 dan C6 kepada pipa', () => {
+    expect(galat({ lat: null, lon: null, accuracyM: null })).toBeNull();
+    expect(galat({ accuracyM: 500 })).toBeNull();
+    expect(galat({ accuracyM: null })).toBeNull();
+  });
+});
+
+describe('jarakUntukKolom', () => {
+  it('meneruskan jarak yang muat, NULL untuk yang tidak muat numeric(9,2)', () => {
+    expect(jarakUntukKolom(null)).toBeNull();
+    expect(jarakUntukKolom(0)).toBe(0);
+    expect(jarakUntukKolom(214.3)).toBe(214.3);
+    const kutub = haversineMeters({ lat: 90, lon: 0 }, TEMPAT);
+    expect(kutub).toBeGreaterThan(10_000_000);
+    expect(jarakUntukKolom(kutub)).toBeNull();
   });
 });
 

@@ -162,9 +162,28 @@ describe('C5, C6, C6b — geolokasi', () => {
     expect(ambil((await jalan({ clientFixAt: detikLalu(61) })).checks, 'C6b')?.result).toBe('fail');
   });
 
-  it('C6b dilewati kalau klien tidak melaporkan waktu fix', async () => {
-    const { checks } = await jalan({ clientFixAt: null });
-    expect(ambil(checks, 'C6b')).toBeUndefined();
+  it('fix dari masa depan diterima sampai tepat 60 detik, ditolak di 61', async () => {
+    expect(ambil((await jalan({ clientFixAt: detikLalu(-60) })).checks, 'C6b')?.result).toBe('pass');
+    expect(ambil((await jalan({ clientFixAt: detikLalu(-61) })).checks, 'C6b')).toEqual({
+      code: 'C6b',
+      result: 'fail',
+      measured: '-61 dtk',
+      threshold: '-60 dtk s.d. 60 dtk',
+      reason: 'GEO_FIX_STALE',
+    });
+  });
+
+  it('C6b gagal kalau koordinat ada tetapi waktu fix tidak dilaporkan', async () => {
+    // Kalau dilewati, pemeriksaan umur fix bisa dihindari dengan tidak mengirimnya.
+    const { checks, hasFail } = await jalan({ clientFixAt: null });
+    expect(ambil(checks, 'C6b')).toEqual({
+      code: 'C6b',
+      result: 'fail',
+      measured: 'umur fix tidak dilaporkan',
+      threshold: '60 dtk',
+      reason: 'GEO_FIX_STALE',
+    });
+    expect(hasFail).toBe(true);
     expect(ambil(checks, 'C7')).toBeDefined();
   });
 });

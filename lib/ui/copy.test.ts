@@ -94,6 +94,9 @@ describe("aturan 6: penolakan menyebut angka dan ambang", () => {
   });
 
   it("angka polos tetap jalan", () => {
+    expect(measuredSentence("C6b", "95 dtk", "60 dtk")).toBe("Posisi GPS berumur 95 detik saat diterima. Batas 60 detik.");
+    expect(measuredSentence("C6b", "umur fix tidak dilaporkan", "60 dtk")).toMatch(/tidak melaporkan.* 60 detik/);
+    expect(measuredSentence("C6b", "-86400 dtk", "-60 dtk s.d. 60 dtk")).toMatch(/86\.400 detik lebih maju/);
     expect(measuredSentence("C7", "214", "120")).toBe("Jarak terukur 214 meter. Batas untuk tempat ini 120 meter.");
   });
 

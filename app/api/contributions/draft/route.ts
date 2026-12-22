@@ -5,7 +5,8 @@ import { trustConfig } from '@/lib/trust/config';
 import { writeAudit } from '@/lib/trust/audit';
 import { BadRequest, REASON_MESSAGE, badRequest, jsonError } from '@/lib/trust/errors';
 import { isJpeg, scanJpegMetadata } from '@/lib/trust/exif';
-import { computePhash } from '@/lib/trust/image';
+import { galatBentukKoordinat, jarakUntukKolom } from '@/lib/trust/geo';
+import { CitraTidakTerbaca, computePhash } from '@/lib/trust/image';
 import { runProvenancePipeline } from '@/lib/trust/pipeline';
 import { SESSION_COOKIE, verifySession } from '@/lib/trust/session';
 import { putOriginal } from '@/lib/trust/storage';
@@ -74,7 +75,9 @@ export async function POST(req: Request) {
     // --- bentuk permintaan: 400, BUKAN 422 ---------------------------
     // Permintaan yang cacat bentuknya bukan kontribusi yang ditolak. Dia
     // tidak pernah jadi bukti, jadi tidak masuk jejak audit provenans.
-    // Ketiadaan koordinat adalah pengecualian: itu urusan C5, bukan bentuk.
+    // Ketiadaan KEDUA koordinat adalah pengecualian: itu urusan C5, bukan bentuk.
+    // Semua ini diperiksa sebelum putOriginal(), karena rollback transaksi tidak
+    // menghapus berkas yang sudah tersimpan.
     const file = form.get('file');
     if (!(file instanceof Blob)) throw badRequest('FILE_REQUIRED', 'Berkas foto wajib dikirim');
     if (file.size > trustConfig.uploadMaxBytes) {
@@ -102,6 +105,10 @@ export async function POST(req: Request) {
     const clientLon = optNum(form, 'client_lon');
     const clientAccuracyM = optNum(form, 'client_accuracy_m');
     const clientFixAt = optDate(form, 'client_fix_at');
+    const galatKoordinat = galatBentukKoordinat({
+      lat: clientLat, lon: clientLon, accuracyM: clientAccuracyM,
+    });
+    if (galatKoordinat) throw badRequest('FIELD_INVALID', galatKoordinat);
 
     const bytes = Buffer.from(await file.arrayBuffer());
     if (!isJpeg(bytes)) {
@@ -110,7 +117,13 @@ export async function POST(req: Request) {
 
     // --- bahan pemeriksaan, dihitung sebelum transaksi ----------------
     const meta = scanJpegMetadata(bytes);
-    const phash = await computePhash(bytes);
+    const phash = await computePhash(bytes).catch((e: unknown) => {
+      // Diawali byte JPEG tetapi isinya rusak. Galat lain tetap jadi 500.
+      if (e instanceof CitraTidakTerbaca) {
+        throw badRequest('FILE_TYPE_INVALID', 'Berkas JPEG rusak atau tidak bisa dibaca');
+      }
+      throw e;
+    });
 
     // --- transaksi: pipa, evidence, provenance_check, audit -----------
     const outcome = await withTx(async (c) => {
@@ -125,9 +138,6 @@ export async function POST(req: Request) {
         throw badRequest('SESSION_REQUIRED', 'Sesi tidak dikenal. Mulai sesi baru');
       }
       const actor = contributor.rows[0].display_handle;
-
-      // Simpan objek asli hanya setelah tempat dan sesi terverifikasi ada.
-      const storagePath = await putOriginal(bytes, placeId);
 
       const pipe = await runProvenancePipeline(c, {
         contributorId,
@@ -145,6 +155,10 @@ export async function POST(req: Request) {
         serverReceivedAt,
       });
 
+      // Simpan objek asli sedekat mungkin dengan INSERT-nya: rollback tidak
+      // menghapus berkas, jadi galat di pipa tidak boleh meninggalkan berkas yatim.
+      const storagePath = await putOriginal(bytes, placeId);
+
       const { rows: ev } = await c.query<{ id: string }>(
         `INSERT INTO evidence (
            place_id, vantage, contributor_id,
@@ -161,7 +175,7 @@ export async function POST(req: Request) {
           storagePath, phash,
           clientLat, clientLon, clientAccuracyM,
           clientFixAt, clientCapturedAt, serverReceivedAt,
-          pipe.distanceM, meta.exifPresent, meta.exifGpsPresent, captureMethod,
+          jarakUntukKolom(pipe.distanceM), meta.exifPresent, meta.exifGpsPresent, captureMethod,
         ],
       );
       const draftId = ev[0].id;

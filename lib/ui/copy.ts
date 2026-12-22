@@ -310,6 +310,11 @@ export function measuredSentence(code: string, measured: string | null, threshol
     case "GEO_ACCURACY_LOW":
       return `Ketelitian lokasi yang dilaporkan perangkat ${m ?? "?"} meter. Batas yang diterima ${t ?? "?"} meter.`;
     case "GEO_FIX_STALE":
+      // Dua kasus tanpa umur yang wajar: waktu fix kosong, atau dari masa depan.
+      if (measured !== null && !/\d/.test(measured))
+        return `Perangkat tidak melaporkan kapan posisi GPS diambil. Batas umurnya ${t ?? "?"} detik.`;
+      if (m?.startsWith("-"))
+        return `Waktu posisi GPS ${m.slice(1)} detik lebih maju dari jam server. Periksa jam perangkat.`;
       return `Posisi GPS berumur ${m ?? "?"} detik saat diterima. Batas ${t ?? "?"} detik.`;
     case "TIMESTAMP_SKEW":
       return `Selisih jam perangkat dan jam server ${m ?? "?"} detik. Batas ${t ?? "?"} detik.`;

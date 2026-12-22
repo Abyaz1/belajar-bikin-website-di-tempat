@@ -46,6 +46,9 @@ const seconds = (a: Date, b: Date) => (a.getTime() - b.getTime()) / 1000;
  * ditulis ke provenance_check, dan ketiadaannya di jejak audit adalah
  * informasi — bukan kelalaian. Menuliskannya sebagai 'fail' akan melanggar
  * aturan 6, karena tidak ada nilai terukur yang bisa ditampilkan.
+ *
+ * Itu hanya berlaku kalau koordinatnya memang kosong. Koordinat yang ada tanpa
+ * ketelitian atau tanpa waktu fix GAGAL di C6 atau C6b, bukan dilewati.
  */
 export async function runProvenancePipeline(
   c: PoolClient,
@@ -205,15 +208,29 @@ export async function runProvenancePipeline(
     }
 
     // ---- C6b umur fix geolokasi --------------------------------------
-    if (input.clientFixAt !== null) {
+    // Umur yang tidak dilaporkan adalah fail, sama seperti ketelitian di C6.
+    // Kalau dilewati, pemeriksaan ini bisa dihindari dengan tidak mengirim
+    // client_fix_at. Fix dari masa depan juga fail: umurnya negatif, jadi batas
+    // "terlalu tua" saja tidak akan pernah menangkapnya.
+    if (input.clientFixAt === null) {
+      checks.push({
+        code: 'C6b', result: 'fail',
+        measured: 'umur fix tidak dilaporkan',
+        threshold: `${trustConfig.geoMaxFixAgeS} dtk`,
+        reason: 'GEO_FIX_STALE',
+      });
+    } else {
       const fixAgeS = seconds(input.serverReceivedAt, input.clientFixAt);
-      const stale = fixAgeS > trustConfig.geoMaxFixAgeS;
+      const ahead = fixAgeS < -trustConfig.skewMaxAheadS;
+      const fixBad = ahead || fixAgeS > trustConfig.geoMaxFixAgeS;
       checks.push({
         code: 'C6b',
-        result: stale ? 'fail' : 'pass',
+        result: fixBad ? 'fail' : 'pass',
         measured: `${Math.round(fixAgeS)} dtk`,
-        threshold: `${trustConfig.geoMaxFixAgeS} dtk`,
-        reason: stale ? 'GEO_FIX_STALE' : null,
+        threshold: ahead
+          ? `-${trustConfig.skewMaxAheadS} dtk s.d. ${trustConfig.geoMaxFixAgeS} dtk`
+          : `${trustConfig.geoMaxFixAgeS} dtk`,
+        reason: fixBad ? 'GEO_FIX_STALE' : null,
       });
     }
 

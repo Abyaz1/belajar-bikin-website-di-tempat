@@ -15,6 +15,14 @@ const COS = (() => {
   return t;
 })();
 
+/** Berkasnya sendiri yang tidak bisa dibaca sebagai citra, bukan galat server. */
+export class CitraTidakTerbaca extends Error {
+  constructor(cause: unknown) {
+    super('Berkas tidak bisa dibaca sebagai citra.', { cause });
+    this.name = 'CitraTidakTerbaca';
+  }
+}
+
 /**
  * Perceptual hash 64 bit, DCT-based, ditulis sendiri.
  *
@@ -28,11 +36,12 @@ const COS = (() => {
  * harus tetap berdekatan.
  */
 export async function computePhash(buf: Buffer): Promise<string> {
-  const px = await sharp(buf)
-    .greyscale()
-    .resize(N, N, { fit: 'fill' })
-    .raw()
-    .toBuffer();
+  // Hanya pembacaan citra yang dibungkus. sharp tidak memberi kode galat, jadi
+  // batasnya ditentukan oleh letak catch ini, bukan oleh isi pesannya.
+  const pembaca = sharp(buf).greyscale().resize(N, N, { fit: 'fill' }).raw();
+  const px = await pembaca.toBuffer().catch((e: unknown) => {
+    throw new CitraTidakTerbaca(e);
+  });
 
   if (px.length < N * N) throw new Error('Gagal membaca piksel citra untuk pHash.');
 

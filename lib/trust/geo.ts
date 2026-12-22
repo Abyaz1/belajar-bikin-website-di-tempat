@@ -27,6 +27,51 @@ function assertLatLon(p: LatLon, label: string): void {
   }
 }
 
+/** Kapasitas kolom evidence (202609181300_trust_skema.sql). Bukan ambang keputusan. */
+const AKURASI_MUAT_KOLOM_M = 99_999.99;     // client_accuracy_m   numeric(7,2)
+const JARAK_MUAT_KOLOM_M = 9_999_999.99;    // distance_to_place_m numeric(9,2)
+
+export interface KoordinatKlien {
+  lat: number | null;
+  lon: number | null;
+  accuracyM: number | null;
+}
+
+/**
+ * Bentuk koordinat kiriman klien. Mengembalikan kalimat galat, atau null kalau sah.
+ *
+ * Yang ditolak di sini adalah nilai yang tidak mungkin berasal dari perangkat
+ * mana pun atau tidak bisa disimpan. Koordinat yang kosong DUA-DUANYA sah
+ * bentuknya (urusan C5), dan akurasi yang buruk tapi masuk akal urusan C6.
+ */
+export function galatBentukKoordinat({ lat, lon, accuracyM }: KoordinatKlien): string | null {
+  if ((lat === null) !== (lon === null)) {
+    return 'Kolom client_lat dan client_lon harus diisi berpasangan';
+  }
+  if (lat !== null && (lat < -90 || lat > 90)) {
+    return 'Kolom client_lat harus di antara -90 dan 90';
+  }
+  if (lon !== null && (lon < -180 || lon > 180)) {
+    return 'Kolom client_lon harus di antara -180 dan 180';
+  }
+  if (accuracyM !== null && (accuracyM < 0 || accuracyM > AKURASI_MUAT_KOLOM_M)) {
+    return `Kolom client_accuracy_m harus di antara 0 dan ${AKURASI_MUAT_KOLOM_M}`;
+  }
+  return null;
+}
+
+/**
+ * Jarak yang bisa disimpan di evidence.distance_to_place_m, atau null.
+ *
+ * Kolomnya hanya muat sampai sekitar 10.000 km, padahal dua titik di bumi bisa
+ * terpisah 20.000 km. Yang tidak muat disimpan NULL, tidak dijepit: angka
+ * jepitan akan jadi jarak palsu di tabel yang tidak bisa dikoreksi. Jarak
+ * sebenarnya tetap tercatat di measured C7 dan di jejak audit.
+ */
+export function jarakUntukKolom(distanceM: number | null): number | null {
+  return distanceM !== null && distanceM <= JARAK_MUAT_KOLOM_M ? distanceM : null;
+}
+
 /**
  * Jarak lingkaran besar antara dua koordinat, dalam meter.
  *
