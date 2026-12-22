@@ -3,12 +3,13 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { getPlaces } from "@/lib/ui/api/server";
 import { PROFILES, VERDICTS, isProfile, type PlaceSummary, type ProfileCode } from "@/lib/ui/api/types";
-import { VERDICT_CLASS, VerdictBadge } from "@/lib/ui/badges";
+import { DemoLabel, VERDICT_CLASS, VerdictBadge } from "@/lib/ui/badges";
 import { COOKIE_PANDUAN } from "@/lib/ui/cara-kerja";
 import { PROFILE_LABEL, VERDICT_LABEL } from "@/lib/ui/copy";
 import { cx } from "@/lib/ui/cx";
 import { IconSearch, VERDICT_ICON } from "@/lib/ui/icons";
 import { PanduanAwal } from "@/lib/ui/panduan-awal";
+import { pisahkanTempat } from "@/lib/ui/pisah-tempat";
 import { ProfilePicker } from "@/lib/ui/profile-picker";
 
 // L1 beranda, arah desain 1b "Daftar dulu": jawabannya terbaca sebelum peta
@@ -42,8 +43,11 @@ export default async function Page({ searchParams }: PageProps<"/">) {
     gagal = true;
   }
 
-  const hitung = (v: (typeof VERDICTS)[number]) => places.filter((p) => p.verdict === v).length;
-  const teratas = [...places].sort((a, b) => diperiksa(b) - diperiksa(a)).slice(0, BANYAK_TEMPAT);
+  // Hitungan hanya dari tempat asli, sama dengan hitungan di /tempat. Contoh
+  // boleh ikut di "Mulai dari sini" karena laporannya terisi, dengan label.
+  const { asli, contoh } = pisahkanTempat(places);
+  const hitung = (v: (typeof VERDICTS)[number]) => asli.filter((p) => p.verdict === v).length;
+  const teratas = [...asli, ...contoh].sort((a, b) => diperiksa(b) - diperiksa(a)).slice(0, BANYAK_TEMPAT);
   const hrefs = Object.fromEntries(PROFILES.map((p) => [p, `/?profil=${p}`])) as Record<ProfileCode, string>;
 
   return (
@@ -87,8 +91,13 @@ export default async function Page({ searchParams }: PageProps<"/">) {
         <section aria-labelledby="judul-ringkasan" className="space-y-5">
           <div className="space-y-4">
             <h2 id="judul-ringkasan" className="text-display text-ink">
-              {gagal ? "Data tempat belum dapat dimuat" : `${places.length} tempat di koridor ini`}
+              {gagal ? "Data tempat belum dapat dimuat" : `${asli.length} tempat di koridor ini`}
             </h2>
+            {contoh.length > 0 ? (
+              <p className="text-meta text-ink-muted">
+                Tidak termasuk {contoh.length} tempat contoh berisi data demonstrasi.
+              </p>
+            ) : null}
             <ProfilePicker current={profile} hrefs={hrefs} />
           </div>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -144,6 +153,11 @@ export default async function Page({ searchParams }: PageProps<"/">) {
                     </h3>
                     {p.category ? <p className="text-meta text-ink-muted">{p.category}</p> : null}
                     <VerdictBadge key={profile} verdict={p.verdict} profile={profile} stempel={i} />
+                    {p.is_demo_seed ? (
+                      <div>
+                        <DemoLabel />
+                      </div>
+                    ) : null}
                   </div>
                   <span aria-hidden="true" className="panah text-section text-ink-muted">
                     ›

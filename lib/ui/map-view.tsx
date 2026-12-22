@@ -27,6 +27,8 @@ export interface MapPlace {
   verdict: Verdict;
   verdictText: string;
   href: string;
+  /** Contoh berisi data demonstrasi: disebut di popup, tidak menentukan batas awal. */
+  demo: boolean;
 }
 
 // Warna sama dengan token penilaian di globals.css (Leaflet butuh nilai
@@ -101,19 +103,23 @@ export function MapView({
       const markers = places.map((p) =>
         L.marker([p.lat, p.lon], {
           keyboard: false,
-          title: p.name,
+          title: p.demo ? `${p.name} (data demonstrasi)` : p.name,
           icon: L.divIcon({ html: iconHtml(p.verdict), className: "", iconSize: [36, 36], iconAnchor: [18, 18] }),
         }),
       );
       markers.forEach((m, i) =>
         m.bindPopup(
-          `<strong>${escapeHtml(places[i].name)}</strong><br>${escapeHtml(places[i].verdictText)}<br><a href="${escapeHtml(places[i].href)}">Buka laporan tempat</a>`,
+          `<strong>${escapeHtml(places[i].name)}</strong><br>${escapeHtml(places[i].verdictText)}${places[i].demo ? "<br>Data demonstrasi, bukan tempat asli" : ""}<br><a href="${escapeHtml(places[i].href)}">Buka laporan tempat</a>`,
         ),
       );
       markers.forEach((m) => m.addTo(map!));
       const ruang = { paddingTopLeft: [24, 120] as [number, number], paddingBottomRight: [24, 200] as [number, number] };
-      if (markers.length > 1) map.fitBounds(L.featureGroup(markers).getBounds().pad(0.15), ruang);
-      else if (markers.length === 1) map.setView(markers[0].getLatLng(), 17);
+      // Batas awal mengikuti tempat asli saja. Contoh terletak jauh dari koridor
+      // dan akan membuat penanda koridor bertumpuk.
+      const penandaAsli = markers.filter((_, i) => !places[i].demo);
+      const acuan = penandaAsli.length > 0 ? penandaAsli : markers;
+      if (acuan.length > 1) map.fitBounds(L.featureGroup(acuan).getBounds().pad(0.15), ruang);
+      else if (acuan.length === 1) map.setView(acuan[0].getLatLng(), 17);
       else map.setView([-6.8915, 107.616], 15);
     })();
 

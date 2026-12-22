@@ -6,6 +6,7 @@ import { Button, ButtonLink } from "@/lib/ui/button";
 import { PROFILE_LABEL, VERDICT_LABEL } from "@/lib/ui/copy";
 import { cx } from "@/lib/ui/cx";
 import { PilihProfilVisual } from "@/lib/ui/pilih-profil";
+import { pisahkanTempat } from "@/lib/ui/pisah-tempat";
 import { PlaceCard } from "@/lib/ui/place-card";
 import { ProfileAnnouncer } from "@/lib/ui/profile-announcer";
 import { ProfilePicker } from "@/lib/ui/profile-picker";
@@ -48,6 +49,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/tempat">): 
 }
 
 function summarize(places: PlaceSummary[], profile: ProfileCode): string {
+  if (places.length === 0) return `Belum ada tempat untuk dinilai bagi profil ${PROFILE_LABEL[profile]}.`;
   const parts = VERDICTS.map((v) => {
     const n = places.filter((p) => p.verdict === v).length;
     return n > 0 ? `${n} ${VERDICT_LABEL[v].toLowerCase()}` : null;
@@ -70,13 +72,16 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
     );
   }
 
-  const all = await getPlaces(profile);
+  // Semua hitungan dan ringkasan dari tempat asli. Contoh berisi data demonstrasi
+  // mengikuti saringan yang sama, tetapi tampil di bagiannya sendiri.
+  const { asli, contoh } = pisahkanTempat(await getPlaces(profile));
   const needle = q.toLowerCase();
-  const cocokNama = needle
-    ? all.filter((p) => `${p.name} ${p.category ?? ""}`.toLowerCase().includes(needle))
-    : all;
-  const places = penilaian ? cocokNama.filter((p) => p.verdict === penilaian) : cocokNama;
-  const summary = summarize(all, profile);
+  const cariNama = (p: PlaceSummary) => `${p.name} ${p.category ?? ""}`.toLowerCase().includes(needle);
+  const cariPenilaian = (p: PlaceSummary) => !penilaian || p.verdict === penilaian;
+  const cocokNama = asli.filter(cariNama);
+  const places = cocokNama.filter(cariPenilaian);
+  const contohCocok = contoh.filter(cariNama).filter(cariPenilaian);
+  const summary = summarize(asli, profile);
   const hrefs = Object.fromEntries(PROFILES.map((p) => [p, href(p, q, penilaian)])) as Record<ProfileCode, string>;
 
   return (
@@ -87,7 +92,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
         <ProfilePicker current={profile} hrefs={hrefs} />
         <ProfileAnnouncer profile={profile} message={`Penilaian diperbarui. ${summary}`} />
         <p>{summary}</p>
-        {all.length > 0 && all.every((p) => p.verdict === "belum_dapat_dipastikan") ? (
+        {asli.length > 0 && asli.every((p) => p.verdict === "belum_dapat_dipastikan") ? (
           <p className="text-meta text-ink-muted">
             Sebagian besar tempat baru punya lokasi dari OpenStreetMap, tanpa satu pun bukti kondisi fisik. Itu masalah
             yang sedang kami kerjakan, dan kami tidak menutupinya dengan tebakan.
@@ -200,6 +205,30 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
           Lokasi dari <a href="https://www.openstreetmap.org/copyright">© kontributor OpenStreetMap</a>, lisensi ODbL.
         </p>
       </section>
+
+      {contohCocok.length > 0 ? (
+        <section aria-labelledby="judul-contoh" className="space-y-4">
+          <div className="space-y-2">
+            <h2 id="judul-contoh" className="text-section">
+              Contoh dengan data demonstrasi ({contohCocok.length})
+            </h2>
+            <p className="text-meta text-ink-muted">
+              Bukan tempat asli dan tidak ikut dihitung di atas. Isinya menunjukkan bentuk laporan yang sudah terisi.
+            </p>
+          </div>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {contohCocok.map((p, i) => (
+              <PlaceCard
+                key={p.id}
+                place={p}
+                profile={profile}
+                href={`/tempat/${encodeURIComponent(p.id)}?profil=${profile}`}
+                urutan={places.length + i}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

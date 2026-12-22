@@ -6,6 +6,7 @@ import { cx } from "@/lib/ui/cx";
 import { VERDICT_ICON } from "@/lib/ui/icons";
 import { ILUSTRASI_PROFIL } from "@/lib/ui/ilustrasi";
 import { MapView } from "@/lib/ui/map-view";
+import { pisahkanTempat } from "@/lib/ui/pisah-tempat";
 
 // Peta layar penuh dengan kepala halaman mengambang di atasnya. Layar hanya
 // berisi peta dan kendalinya; penjelasan ada di beranda dan tab Cara kerja.
@@ -36,6 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/peta">) {
   } catch {
     gagal = true;
   }
+  const { asli, contoh } = pisahkanTempat(places);
 
   return (
     <>
@@ -43,8 +45,8 @@ export default async function Page({ searchParams }: PageProps<"/peta">) {
 
       <div className="fixed inset-0 z-0 bg-p4">
         <MapView
-          label={`Peta ${places.length} tempat, dinilai untuk ${PROFILE_LABEL[profile]}. Tempat yang sama tersedia di tab Daftar tempat.`}
-          places={places.map((p) => ({
+          label={`Peta ${asli.length} tempat${contoh.length > 0 ? ` dan ${contoh.length} contoh berisi data demonstrasi` : ""}, dinilai untuk ${PROFILE_LABEL[profile]}. Tempat yang sama tersedia di tab Daftar tempat.`}
+          places={[...asli, ...contoh].map((p) => ({
             id: p.id,
             name: p.name,
             lat: p.lat,
@@ -52,6 +54,7 @@ export default async function Page({ searchParams }: PageProps<"/peta">) {
             verdict: p.verdict,
             verdictText: verdictWithProfile(p.verdict, profile),
             href: `/tempat/${encodeURIComponent(p.id)}?profil=${profile}`,
+            demo: p.is_demo_seed,
           }))}
         />
       </div>
