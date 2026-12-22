@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  kode:
+    name: Lint, tes unit, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Sengaja tanpa env basis data: build di Docker juga tidak memilikinya.
+      # Langkah ini sekaligus memeriksa tipe seluruh repo.
+      - run: npm run build
+
+  dependensi:
+    name: Celah dependensi produksi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm audit --package-lock-only --omit=dev --audit-level=high
+
+  penolakan:
+    name: Migrasi, keutuhan, uji penolakan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: sandi-ci
+          POSTGRES_DB: ifest
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Nilai uji untuk Postgres sekali pakai di runner, bukan rahasia.
+      DATABASE_URL: postgres://app_rw:sandi-ci-app@127.0.0.1:5432/ifest
+      DATABASE_URL_PEMILIK: postgres://postgres:sandi-ci@127.0.0.1:5432/ifest
+      APP_RW_PASSWORD: sandi-ci-app
+      SESSION_SECRET: hanya-untuk-ci-hanya-untuk-ci-hanya-untuk-ci
+      STORAGE_DRIVER: local
+      # Tanpa kredensial Google: usulan model dan foto tayang memang mati di sini.
+      GOOGLE_APPLICATION_CREDENTIALS: /tidak-ada.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tests/rejection/requirements.txt
+      - run: npm ci
+      - run: pip install -r tests/rejection/requirements.txt
+      - run: npm run db:migrate -- --siapkan-peran
+      - run: npm run db:seed-demo -- --tulis
+      # next dev, bukan next start: cookie sesi ber-flag Secure di mode produksi
+      # tidak dikirim balik lewat http (lihat README, "Uji penolakan").
+      - name: Nyalakan server
+        run: |
+          npm run dev > server.log 2>&1 &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:3000/
+      - run: pytest tests/rejection -q
+        env:
+          TRUST_BASE_URL: http://localhost:3000
+      # Sesudah pytest, supaya tabelnya berisi dan append-only benar-benar diuji.
+      - run: npm run periksa:keutuhan
+      - name: Log server
+        if: failure()
+        run: tail -n 200 server.log
