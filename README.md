@@ -1,35 +1,63 @@
 # Astara
 
-Astara adalah sistem verifikasi atribut aksesibilitas tempat publik. Yang disimpan
-adalah fakta fisik yang bisa diamati, bukan penilaian, dan setiap atribut wajib
-disertai foto, hasil pemeriksaan keaslian, dan timestamp. Penilaian aksesibilitas
-dihitung saat request dengan menerapkan profil kebutuhan pengguna ke fakta tersebut.
+Astara membantu orang mengetahui kondisi fisik tempat publik sebelum berangkat:
+apakah ada anak tangga, ramp, atau jalur pemandu, dan apa buktinya. Untuk saat ini
+cakupannya koridor UNPAD Dipatiukur, Bandung.
 
-Dibuat untuk Hackathon IFEST UNPAD 2026, 18–19 September 2026.
+## Masalah yang diselesaikan
 
-## Verifikasi oleh panitia
+Label "aksesibel" jarang menjawab pertanyaan yang sebenarnya. Tempat yang bisa
+dimasuki pengguna alat bantu jalan belum tentu bisa dimasuki pengguna kursi roda
+manual, dan label itu biasanya tidak menyebut siapa yang memeriksa dan kapan.
 
-- Aplikasi: https://ifest-760278352894.asia-southeast2.run.app
-- Panel uji penolakan: https://ifest-760278352894.asia-southeast2.run.app/uji-penolakan
+Karena itu Astara:
 
-Alur kontribusi memakai kamera dan lokasi, jadi **buka di ponsel** (Chrome di
-Android atau Safari di iOS) lalu izinkan akses kamera dan lokasi. Di laptop tanpa
-kamera, alur kontribusi tidak bisa dijalankan, tetapi daftar tempat, laporan, dan
-jejak audit tetap bisa diperiksa. Tidak perlu akun.
+- **menyimpan fakta, bukan penilaian.** Yang dicatat adalah hal yang bisa diamati,
+  misalnya jumlah anak tangga atau adanya ramp. Setiap kontribusi disertai foto,
+  waktu, dan hasil pemeriksaan keaslian.
+- **menilai menurut kebutuhan.** Penilaian dihitung saat halaman dibuka, dengan
+  menerapkan profil kursi roda manual, alat bantu jalan, atau netra ke fakta itu.
+- **tidak menebak.** Kalau buktinya belum cukup, hasilnya "belum dapat dipastikan".
 
-Langkah demo singkat:
+## Cara kerja
 
-1. Buka aplikasi, lalu pilih profil kebutuhan: kursi roda manual, alat bantu jalan,
-   atau netra.
-2. Pilih satu tempat dari daftar untuk membuka laporan kesiapannya. Ganti profil
-   dan perhatikan penilaiannya ikut berubah.
-3. Di laporan tempat, pilih **Perbarui data ini**, pilih titik pandang pintu masuk,
-   ambil foto, periksa usulan sistem, konfirmasi nilainya, lalu kirim.
-4. Buka jejak audit salah satu atribut untuk melihat bukti dan hasil setiap
+1. Kontributor memotret pintu masuk, lift, atau toilet lewat kamera di aplikasi.
+   Unggahan dari galeri ditolak.
+2. Server memeriksa lokasi, waktu, asal berkas, dan foto berulang. Penolakan
+   menampilkan alasan dan nilai terukurnya.
+3. Sistem mengusulkan isi atribut dari foto, dan kontributor yang mengonfirmasi.
+   Usulan sistem tidak pernah terbit sendiri.
+4. Laporan tempat dinilai menurut profil pembaca, dan setiap atribut punya jejak
+   audit.
+
+## Tampilan
+
+Desainnya memakai bahasa ubin pemandu: ubin garis berarti jalan terus, ubin titik
+berarti berhenti atau hati-hati. Warnanya hitam, putih, dan kuning. Hurufnya
+Atkinson Hyperlegible Next, yang dirancang untuk pembaca berpenglihatan rendah.
+Penilaian selalu dibedakan dengan ikon dan teks, tidak hanya warna, dan semua
+tombol serta tautan utama setinggi minimal 48px. Token desainnya ada di
+`app/globals.css`.
+
+## Mencoba aplikasi
+
+Saat ini tidak ada alamat publik yang aktif. Jalankan secara lokal lewat
+[How to build/run](#how-to-buildrun), atau deploy sendiri lewat
+[How to deploy](#how-to-deploy).
+
+1. Pilih profil kebutuhan di beranda.
+2. Buka satu tempat dari daftar, lalu ganti profil dan perhatikan penilaiannya
+   ikut berubah.
+3. Buka jejak audit salah satu atribut untuk melihat bukti dan hasil setiap
    pemeriksaan keaslian.
-5. Di panel uji penolakan, jalankan tiga serangan: unggah dari galeri, kirim foto
-   lokasi lain, dan kirim ulang foto lama. Setiap penolakan menampilkan alasan dan
-   nilai terukurnya.
+4. Di laporan tempat, pilih **Perbarui data ini** untuk mencoba kontribusi. Langkah
+   ini butuh kamera dan lokasi, jadi paling mudah di ponsel lewat HTTPS. Tidak
+   perlu akun.
+5. Buka `/uji-penolakan` untuk mencoba tiga serangan: unggah dari galeri, foto dari
+   lokasi lain, dan kirim ulang foto lama.
+
+Astara berawal dari Hackathon IFEST UNPAD 2026 (18–19 September 2026) dan sekarang
+dilanjutkan sebagai proyek portofolio.
 
 ## Dokumen di repositori ini
 
@@ -58,7 +86,7 @@ diperiksa dari repositori ini. Setiap penyimpangan dari rancangan dicatat di
 | Docker | terbaru | build dan run image container secara lokal (opsional) |
 | Google Cloud CLI (`gcloud`) | terbaru | deploy ke Cloud Run, dan kredensial lokal ke Google Cloud |
 
-Stack: Next.js 16.3 (App Router), React 19.2, TypeScript 5.9, Tailwind CSS 4.3.
+Stack: Next.js 16.5 (App Router), React 19.2, TypeScript 5.9, Tailwind CSS 4.3.
 Data di PostgreSQL 18 (Cloud SQL), foto bukti di Cloud Storage, usulan atribut dari
 Vertex AI. Tidak memakai component library; komponen UI ditulis sendiri di `lib/ui/`.
 
@@ -112,7 +140,7 @@ kutip** supaya terbaca sama oleh Next.js, Docker, dan bash.
 #### Dua variabel yang tidak punya nilai bawaan
 
 Keduanya akan mematikan fitur, bukan menurunkan kualitasnya, jadi periksa dua kali
-sebelum menyerahkan `.env` ke panitia.
+sebelum menjalankan aplikasi.
 
 - **`SESSION_SECRET` wajib diisi, minimal 32 karakter.** Kalau kosong atau lebih
   pendek, `lib/trust/session.ts` melempar galat, endpoint sesi (E7) mati, dan
@@ -257,9 +285,9 @@ di atas http. Dua sasaran yang sah:
 ### Kalibrasi ambang pHash
 
 Ambang duplikat **harus diputuskan dari hash yang dihitung server**, bukan dari
-angka yang muncul di peramban. Keduanya berbeda karena dua hal: basis median
-(`app/uji-kamera/phash.ts` menyertakan koefisien DC, `lib/trust/image.ts`
-membuangnya) dan cara mengecilkan gambar (canvas vs `sharp`). Selisihnya terukur
+angka yang dihitung di peramban. Keduanya berbeda karena dua hal: basis median
+(halaman uji kamera lama, yang sudah dihapus, menyertakan koefisien DC, sedangkan
+`lib/trust/image.ts` membuangnya) dan cara mengecilkan gambar (canvas vs `sharp`). Selisihnya terukur
 satu bit pada 200 dari 200 citra yang sama — cukup untuk membalik verdict di
 batas 2 dan 6.
 

@@ -2,8 +2,8 @@
  * Kalibrasi ambang pHash dari hash yang dihitung SERVER.
  *
  * docs/10-trust.md §2.2 menyuruh menguji ambang dengan dua orang memotret
- * pintu yang sama. Perkakas yang ada untuk itu, halaman /uji-kamera, menghitung
- * hash di peramban — dan hash peramban BUKAN hash yang menegakkan ambangnya.
+ * pintu yang sama. Perkakas pertama untuk itu, halaman uji kamera yang sudah
+ * dihapus, menghitung hash di peramban — dan hash peramban BUKAN hash yang menegakkan ambangnya.
  * Keduanya berbeda karena dua hal: basis median (klien menyertakan koefisien DC,
  * server membuangnya) dan cara mengecilkan gambar (canvas vs sharp). Ambang yang
  * dikalibrasi dari angka peramban karena itu tidak berlaku untuk C8.

@@ -2,8 +2,8 @@
  * Kalibrasi ambang pHash dari hash yang SUDAH dihitung server untuk kontribusi
  * nyata (kolom evidence.phash). Tidak perlu mengumpulkan berkas foto.
  *
- * Kenapa ada: uji dua orang di jam 0 memakai /uji-kamera, yang menghitung hash
- * di PERAMBAN. Hash itu dihitung berbeda dari hash server (koefisien DC dan
+ * Kenapa ada: uji dua orang pertama memakai halaman uji kamera (sudah dihapus)
+ * yang menghitung hash di PERAMBAN. Hash itu dihitung berbeda dari hash server (koefisien DC dan
  * cara mengecilkan gambar), jadi angkanya (16) tidak berlaku untuk C8. Hash di
  * tabel evidence justru persis angka yang dipakai C8 memutuskan.
  *

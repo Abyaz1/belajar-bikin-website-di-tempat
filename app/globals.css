@@ -69,10 +69,11 @@
   --color-focus-ring: var(--color-p1);
 
   /* ── Penilaian: warna semantik untuk "bisakah saya ke sana" ──
-     Hanya badge penilaian, penanda peta, dan hitungan di beranda yang memakainya.
+     Dipakai badge penilaian (ink) dan penanda peta (fill, line). "Tidak" juga
+     dipakai pesan galat dan penolakan.
      Status bukti (di bawah) sengaja memakai cyan dan magenta, bukan ini.
-     garis vs kertas (WCAG 1.4.11): tidak 4,90 · catatan 3,52 · dapat 3,86 · belum 3,22
-     Garis "catatan" memakai #b07400, bukan kuning #c99a00 (hanya 2,32). */
+     garis vs putih (WCAG 1.4.11): tidak 5,47 · catatan 3,93 · dapat 4,31 · belum 9,21
+     Garis "catatan" memakai #b07400, bukan kuning #c99a00: terlalu pucat. */
   --color-tidak-ink: #8a1c17; /* 6,70 di isian */
   --color-tidak-fill: #ffd0ca;
   --color-tidak-line: #c2352b;
@@ -83,13 +84,12 @@
   --color-dapat-fill: #c8ebd2;
   --color-dapat-line: #2f8a50;
   --color-belum-ink: #4a4746; /* 9,21 di putih */
-  --color-belum-fill: transparent; /* tanpa isian: dibedakan dari bentuk tepi */
   --color-belum-line: #4a4746;
 
   /* ── Status bukti: seberapa yakin kita, BUKAN baik atau buruk ──
      Cyan dan magenta, tidak pernah hijau atau merah. Tiap status juga punya
      ikon dan bentuk tepi sendiri (penuh, putus-putus), jadi terbaca tanpa warna.
-     Teks di isian: ok 5,89 · sengketa 6,62. Garis netral #7d7979 3,85 vs kertas. */
+     Teks di isian: ok 5,89 · sengketa 6,62. Garis netral #7d7979 4,30 vs putih. */
   --color-bukti-ok-ink: #006786;
   --color-bukti-ok-fill: #e9f8ff;
   --color-bukti-ok-line: #0088b0;
