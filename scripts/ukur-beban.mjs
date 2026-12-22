@@ -22,25 +22,14 @@
  *   npm run ukur:beban -- --sejak 2026-09-19T01:00:00+07:00
  *   npm run ukur:beban -- --termasuk-demo
  */
-import { Connector, IpAddressTypes } from "@google-cloud/cloud-sql-connector";
-import pg from "pg";
+import { buatKlien } from "./db/koneksi.mts";
 
 const arg = (n) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : null; };
 const SEJAK = arg("--sejak");
 const DEMO = process.argv.includes("--termasuk-demo");
 const ANGGARAN = 60;
 
-function envWajib(n) { const v = process.env[n]; if (!v) throw new Error(`Env ${n} belum diisi.`); return v; }
-
-let klien, connector;
-if (process.env.DATABASE_URL) klien = new pg.Client({ connectionString: process.env.DATABASE_URL });
-else {
-  connector = new Connector();
-  klien = new pg.Client({
-    ...(await connector.getOptions({ instanceConnectionName: envWajib("CLOUD_SQL_CONNECTION_NAME"), ipType: IpAddressTypes.PUBLIC })),
-    user: envWajib("DB_USER"), password: envWajib("DB_PASSWORD"), database: envWajib("DB_NAME"),
-  });
-}
+const { klien, tutup } = await buatKlien("aplikasi");
 
 const detik = (a, b) => (new Date(b) - new Date(a)) / 1000;
 const jam = (t) => new Date(t).toLocaleTimeString("id-ID", { hour12: false });
@@ -112,6 +101,5 @@ try {
     );
   }
 } finally {
-  await klien.end();
-  connector?.close();
+  await tutup();
 }

@@ -21,11 +21,10 @@
  */
 
 import { existsSync } from "node:fs";
-import { Connector, IpAddressTypes } from "@google-cloud/cloud-sql-connector";
-import pg from "pg";
 import { trustConfig } from "../lib/trust/config";
 import { classifyDuplicate, hammingDistance } from "../lib/trust/phash";
 import type { Vantage } from "../lib/trust/types";
+import { buatKlien } from "./db/koneksi.mts";
 
 interface Bukti {
   id: string;
@@ -45,18 +44,7 @@ function argumen(nama: string): string | undefined {
 
 async function muat(sejak: string | undefined): Promise<Bukti[]> {
   if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  let connector: Connector | null = null;
-  const k = process.env.DATABASE_URL?.trim()
-    ? new pg.Client({ connectionString: process.env.DATABASE_URL })
-    : new pg.Client({
-        ...(await (connector = new Connector()).getOptions({
-          instanceConnectionName: process.env.CLOUD_SQL_CONNECTION_NAME ?? "",
-          ipType: IpAddressTypes.PUBLIC,
-        })),
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
-      });
+  const { klien: k, tutup } = await buatKlien("aplikasi");
   await k.connect();
   try {
     await k.query("begin read only");
@@ -73,8 +61,7 @@ async function muat(sejak: string | undefined): Promise<Bukti[]> {
     await k.query("rollback");
     return rows;
   } finally {
-    await k.end();
-    connector?.close();
+    await tutup();
   }
 }
 

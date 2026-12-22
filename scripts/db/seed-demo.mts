@@ -8,12 +8,11 @@
  * sudah tertulis tidak bisa ditarik. Karena itu bawaannya simulasi, supaya
  * isi dan jumlah audit yang akan bertambah bisa dibaca dulu.
  *
- * Koneksi: DATABASE_URL kalau ada, selain itu Cloud SQL Connector.
+ * Tersambung sebagai pemilik tabel, sama dengan migrate.mts.
  */
 
 import { readFileSync } from "node:fs";
-import { Connector, IpAddressTypes } from "@google-cloud/cloud-sql-connector";
-import pg from "pg";
+import { buatKlien } from "./koneksi.mts";
 
 const tulis = process.argv.includes("--tulis");
 // COMMIT di akhir berkas diganti keputusan skrip ini; ringkasan sesudahnya dicetak di bawah.
@@ -22,24 +21,7 @@ const bagian = readFileSync("db/seed/seed_demo.sql", "utf8").split(/^COMMIT;\r?$
 if (bagian.length !== 2) throw new Error("seed_demo.sql harus berisi tepat satu baris COMMIT; — berhenti tanpa menyentuh basis data.");
 const [badan] = bagian;
 
-const wajib = (n: string) => {
-  const v = process.env[n];
-  if (!v) throw new Error(`Env ${n} belum diisi; lihat .env.example.`);
-  return v;
-};
-
-let connector: Connector | null = null;
-const klien = process.env.DATABASE_URL?.trim()
-  ? new pg.Client({ connectionString: process.env.DATABASE_URL })
-  : new pg.Client({
-      ...(await (connector = new Connector()).getOptions({
-        instanceConnectionName: wajib("CLOUD_SQL_CONNECTION_NAME"),
-        ipType: IpAddressTypes.PUBLIC,
-      })),
-      user: wajib("DB_USER"),
-      password: wajib("DB_PASSWORD"),
-      database: wajib("DB_NAME"),
-    });
+const { klien, tutup } = await buatKlien("pemilik");
 
 klien.on("notice", (n) => console.log(`NOTICE: ${n.message}`));
 await klien.connect();
@@ -62,6 +44,5 @@ try {
   await klien.query("rollback").catch(() => undefined);
   throw e;
 } finally {
-  await klien.end();
-  connector?.close();
+  await tutup();
 }

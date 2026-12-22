@@ -18,8 +18,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Connector, IpAddressTypes } from "@google-cloud/cloud-sql-connector";
-import pg from "pg";
+import { buatKlien } from "../db/koneksi.mts";
 import { petakan, pilih, type ElemenOsm, type TempatSeed } from "./osm";
 
 const KORIDOR = {
@@ -81,35 +80,10 @@ async function unduh(): Promise<void> {
   throw new Error(`Semua instans Overpass gagal:\n  ${galat.join("\n  ")}`);
 }
 
-async function klien(): Promise<{ klien: pg.Client; tutup: () => Promise<void> }> {
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-  const wajib = (n: string) => {
-    const v = process.env[n];
-    if (!v) throw new Error(`Env ${n} belum diisi; lihat .env.example.`);
-    return v;
-  };
-  if (process.env.DATABASE_URL?.trim()) {
-    const k = new pg.Client({ connectionString: process.env.DATABASE_URL });
-    return { klien: k, tutup: () => k.end() };
-  }
-  const connector = new Connector();
-  const k = new pg.Client({
-    ...(await connector.getOptions({ instanceConnectionName: wajib("CLOUD_SQL_CONNECTION_NAME"), ipType: IpAddressTypes.PUBLIC })),
-    user: wajib("DB_USER"),
-    password: wajib("DB_PASSWORD"),
-    database: wajib("DB_NAME"),
-  });
-  return {
-    klien: k,
-    tutup: async () => {
-      await k.end();
-      connector.close();
-    },
-  };
-}
-
 async function tulis(tempat: TempatSeed[]): Promise<void> {
-  const { klien: k, tutup } = await klien();
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  // app_rw tidak punya hak menulis place, jadi penyemaian memakai peran pemilik.
+  const { klien: k, tutup } = await buatKlien("pemilik");
   let baru = 0;
   let diperbarui = 0;
   let atribut = 0;

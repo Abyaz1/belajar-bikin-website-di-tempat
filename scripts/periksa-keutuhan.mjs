@@ -13,14 +13,9 @@
  * Keluar dengan kode 1 kalau ada satu saja yang gagal, supaya bisa dipasang di
  * langkah sebelum demo.
  */
-import { Connector, IpAddressTypes } from "@google-cloud/cloud-sql-connector";
-import pg from "pg";
+import { buatKlien } from "./db/koneksi.mts";
 
-function envWajib(nama) {
-  const nilai = process.env[nama];
-  if (!nilai) throw new Error(`Env ${nama} belum diisi; lihat .env.example.`);
-  return nilai;
-}
+const TABEL_APPEND_ONLY = ["audit_event", "provenance_check", "observation", "draft_suggestion"];
 
 const hasil = [];
 function catat(aturan, judul, lolos, keterangan) {
@@ -30,22 +25,7 @@ function catat(aturan, judul, lolos, keterangan) {
   if (keterangan) console.log(`${" ".repeat(22)}${keterangan}`);
 }
 
-let klien;
-let connector;
-if (process.env.DATABASE_URL) {
-  klien = new pg.Client({ connectionString: process.env.DATABASE_URL });
-} else {
-  connector = new Connector();
-  klien = new pg.Client({
-    ...(await connector.getOptions({
-      instanceConnectionName: envWajib("CLOUD_SQL_CONNECTION_NAME"),
-      ipType: IpAddressTypes.PUBLIC,
-    })),
-    user: envWajib("DB_USER"),
-    password: envWajib("DB_PASSWORD"),
-    database: envWajib("DB_NAME"),
-  });
-}
+const { klien, tutup } = await buatKlien("aplikasi");
 
 const satu = async (sql, params) => (await klien.query(sql, params)).rows[0];
 
@@ -66,6 +46,18 @@ try {
     "peran koneksi bukan superuser dan tidak ber-BYPASSRLS",
     p && !p.rolsuper && !p.rolbypassrls,
     `rolsuper=${p?.rolsuper} rolbypassrls=${p?.rolbypassrls}`,
+  );
+
+  // Pemilik tabel lolos dari GRANT, dan bisa mematikan RLS maupun trigger.
+  const milik = await klien.query(`
+    select relname from pg_class
+    where relnamespace = 'public'::regnamespace and relkind = 'r'
+      and pg_has_role(current_user, relowner, 'member')`);
+  catat(
+    "prasyarat",
+    "peran koneksi bukan pemilik tabel",
+    milik.rowCount === 0,
+    milik.rowCount ? `memiliki ${milik.rowCount} tabel; aplikasi harus memakai app_rw` : "0 tabel dimiliki",
   );
 
   // Aturan 1 — penilaian tidak pernah disimpan.
@@ -152,41 +144,52 @@ try {
   );
 
   // Append-only dibuktikan dengan mencobanya, bukan dengan membaca kebijakan.
-  for (const tabel of ["audit_event", "provenance_check", "observation"]) {
-    const ada = await satu(`select count(*)::int n from ${tabel}`);
-    if (ada.n === 0) {
-      catat("append-only", `${tabel} — tabel kosong, tidak bisa diuji`, true, "lewati");
-      continue;
-    }
+  // Tiap perintah dicoba sendiri, dan hanya penolakan hak (42501) yang dihitung
+  // sebagai ditolak: galat lain berarti ujinya yang rusak.
+  const coba = async (sql) => {
     await klien.query("begin");
-    let ubah = -1;
-    let hapus = -1;
-    let galat = null;
     try {
-      ubah = (await klien.query(`update ${tabel} set id = id`)).rowCount;
-      hapus = (await klien.query(`delete from ${tabel}`)).rowCount;
+      return { baris: (await klien.query(sql)).rowCount, kode: null, pesan: null };
     } catch (e) {
-      galat = e.message.split("\n")[0];
+      return { baris: null, kode: e.code, pesan: e.message.split("\n")[0] };
+    } finally {
+      await klien.query("rollback");
     }
-    await klien.query("rollback");
-    catat(
-      "append-only",
-      `${tabel} menolak UPDATE dan DELETE`,
-      galat !== null || (ubah === 0 && hapus === 0),
-      galat ? `ditolak dengan galat: ${galat}` : `baris terpengaruh: update ${ubah}, delete ${hapus} (dari ${ada.n} baris terbaca)`,
+  };
+  for (const tabel of TABEL_APPEND_ONLY) {
+    const ada = await satu(`select count(*)::int n from ${tabel}`);
+    const { kolom } = await satu(
+      "select attname as kolom from pg_attribute where attrelid = $1::regclass and attnum = 1",
+      [tabel],
     );
+    for (const [nama, sql] of [
+      ["UPDATE", `update ${tabel} set ${kolom} = ${kolom}`],
+      ["DELETE", `delete from ${tabel}`],
+      ["TRUNCATE", `truncate ${tabel} cascade`],
+    ]) {
+      const r = await coba(sql);
+      // RLS tanpa kebijakan tidak melempar galat, hanya tidak menyentuh satu baris
+      // pun. Itu baru bukti kalau tabelnya berisi, dan tidak berlaku untuk TRUNCATE.
+      const nolBaris = nama !== "TRUNCATE" && r.baris === 0 && ada.n > 0;
+      catat(
+        "append-only",
+        `${tabel} menolak ${nama}`,
+        r.kode === "42501" || nolBaris,
+        r.pesan ?? `baris terpengaruh: ${r.baris} (dari ${ada.n} baris terbaca)`,
+      );
+    }
   }
 
   // RLS menyala DAN dipaksa. Tanpa FORCE, pemilik tabel melewatinya.
   const rls = await klien.query(`
     select relname, relrowsecurity, relforcerowsecurity from pg_class
-    where relname in ('audit_event','provenance_check','observation') and relkind='r'`);
+    where relname = any($1) and relkind='r'`, [TABEL_APPEND_ONLY]);
   const kurang = rls.rows.filter((b) => !b.relrowsecurity || !b.relforcerowsecurity);
   catat(
     "append-only",
-    "RLS menyala dan dipaksa pada ketiga tabel",
-    rls.rowCount === 3 && kurang.length === 0,
-    kurang.length ? kurang.map((b) => `${b.relname} rls=${b.relrowsecurity} force=${b.relforcerowsecurity}`).join("; ") : "ketiganya menyala dan dipaksa",
+    "RLS menyala dan dipaksa pada semua tabel append-only",
+    rls.rowCount === TABEL_APPEND_ONLY.length && kurang.length === 0,
+    kurang.length ? kurang.map((b) => `${b.relname} rls=${b.relrowsecurity} force=${b.relforcerowsecurity}`).join("; ") : "semuanya menyala dan dipaksa",
   );
 
   const gagal = hasil.filter((h) => !h.lolos);
@@ -200,6 +203,5 @@ try {
     console.log("Keenam aturan berlaku di basis data ini, dibuktikan dengan mencobanya.\n");
   }
 } finally {
-  await klien.end();
-  connector?.close();
+  await tutup();
 }

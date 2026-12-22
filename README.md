@@ -95,8 +95,11 @@ kutip** supaya terbaca sama oleh Next.js, Docker, dan bash.
 | `VERTEX_MODEL` | nama model Vertex AI; tidak di-hardcode di kode |
 | `CLOUD_SQL_CONNECTION_NAME` | nama koneksi instance Cloud SQL, format `PROJECT:REGION:INSTANCE` |
 | `DB_NAME` | nama database |
-| `DB_USER` | user database |
+| `DB_USER` | user database aplikasi, yaitu `app_rw` |
 | `DB_PASSWORD` | password user database; di Cloud Run diambil dari Secret Manager |
+| `DB_USER_PEMILIK`, `DB_PASSWORD_PEMILIK` | pemilik tabel di Cloud SQL, hanya untuk migrasi dan penyemaian; tidak dikirim ke Cloud Run |
+| `DATABASE_URL_PEMILIK` | sama dengan di atas untuk Postgres biasa |
+| `APP_RW_PASSWORD` | password `app_rw`, dipakai sekali oleh `npm run db:migrate -- --siapkan-peran` |
 | `GCS_BUCKET` | nama bucket Cloud Storage untuk foto bukti; wajib saat `STORAGE_DRIVER=gcs` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | path file kunci service account; kosongkan kalau memakai ADC atau berjalan di Cloud Run |
 | `DATABASE_URL` | string koneksi Postgres untuk lingkungan lokal/skrip CLI. Jika kosong di Cloud Run, koneksi otomatis menggunakan Cloud SQL Connector (`CLOUD_SQL_CONNECTION_NAME` + `DB_*`) |
@@ -120,10 +123,10 @@ sebelum menyerahkan `.env` ke panitia.
   openssl rand -base64 48
   ```
 
-- **`DATABASE_URL` wajib diisi untuk pengembangan lokal/skrip.** Di Cloud Run, bila kosong koneksi beralih ke Cloud SQL Connector. Peran koneksinya harus **bukan superuser**:
+- **`DATABASE_URL` wajib diisi untuk pengembangan lokal/skrip.** Di Cloud Run, bila kosong koneksi beralih ke Cloud SQL Connector. Peran koneksinya harus **bukan superuser dan bukan pemilik tabel**:
   penegakan append-only pada `audit_event`, `provenance_check`, dan `observation`
   bersandar pada Row Level Security, dan RLS tidak berlaku untuk superuser maupun
-  peran ber-`BYPASSRLS`. Pakai `app_rw` yang dibuat `scripts/setup_db.sh --init-role`.
+  peran ber-`BYPASSRLS`, sedangkan pemilik tabel bisa mematikannya. Pakai `app_rw`.
 
 ## How to build/run
 
@@ -133,20 +136,20 @@ Semua perintah dijalankan dari root repo memakai bash (di Windows: Git Bash).
 
 ```bash
 npm ci
-npm run build                # WAJIB sekali, lihat catatan di bawah
+npx next typegen             # tipe rute, lihat catatan di bawah
 cp .env.example .env.local   # lalu isi nilainya
+npm run db:migrate -- --siapkan-peran
 npm run dev
 ```
 
 Buka http://localhost:3000.
 
-**`npm run build` wajib dijalankan setidaknya sekali setelah `npm ci`,** bahkan
-kalau yang dituju cuma mode pengembangan. Next.js membangkitkan tipe rute
+**`npx next typegen` dijalankan sekali setelah `npm ci`.** Next.js membangkitkan tipe rute
 (`PageProps`, `LayoutProps`) ke `.next/types/`, dan `tsconfig.json` memasukkan
 direktori itu. Di clone yang bersih direktori itu belum ada, sehingga
 `npx tsc --noEmit` gagal dengan belasan galat `Cannot find name 'PageProps'`
 yang terlihat seperti kode rusak padahal cuma tipe yang belum dibangkitkan.
-`npm run dev` juga membangkitkannya, tapi baru setelah server menyala.
+`npm run dev` dan `npm run build` juga membangkitkannya.
 
 Akses ke Vertex AI, Cloud Storage, dan Cloud SQL dari lokal memakai Application
 Default Credentials (ADC), jadi tidak perlu file kunci JSON. Login sekali:
@@ -166,7 +169,17 @@ Skema database ditulis sebagai berkas SQL di `db/migrations/` dengan nama
 migrasi yang belum dijalankan:
 
 ```bash
-npm run db:migrate
+npm run db:migrate                      # hanya migrasi baru
+npm run db:migrate -- --siapkan-peran   # pertama kali: beri app_rw login
+```
+
+Migrasi dan penyemaian tersambung sebagai **pemilik tabel**, aplikasi sebagai
+`app_rw`. Keduanya sengaja tidak saling menggantikan: pemilik tabel bisa mematikan
+RLS dan trigger yang membuat jejak audit append-only. Setelah migrasi, buktikan
+dari sisi koneksi aplikasi:
+
+```bash
+npm run periksa:keutuhan
 ```
 
 Tes unit memakai Vitest:
@@ -213,7 +226,8 @@ Himpunan uji penolakan menembak API lewat HTTP dari luar proses, jadi butuh
 server yang hidup dan basis data yang sudah dimigrasi serta di-seed.
 
 ```bash
-./scripts/setup_db.sh                        # migrasi + data benih demo
+npm run db:migrate -- --siapkan-peran
+npm run db:seed-demo -- --tulis
 
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r tests/rejection/requirements.txt
@@ -377,7 +391,8 @@ Dua rahasia wajib ada sebelum deploy pertama. Keduanya tidak lewat file dan tida
 tercetak di layar:
 
 - `db-password`: password `DB_USER`. `DB_USER` harus peran aplikasi (`app_rw`),
-  bukan superuser, karena penegakan append-only jejak audit bersandar pada RLS.
+  bukan superuser dan bukan pemilik tabel, karena penegakan append-only jejak
+  audit bersandar pada RLS.
 - `session-secret`: kunci penandatangan cookie sesi anonim, minimal 32 karakter.
   Tanpa ini E7 melempar galat di request pertama dan seluruh alur kontribusi mati.
 
