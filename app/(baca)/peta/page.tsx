@@ -81,6 +81,7 @@ export default async function Page({ searchParams }: PageProps<"/peta">) {
                   </li>
                 );
               })}
+              <li className="text-meta sm:col-span-2">Lingkaran berangka: beberapa tempat berdekatan. Ketuk untuk memperbesar.</li>
             </ul>
           </details>
 

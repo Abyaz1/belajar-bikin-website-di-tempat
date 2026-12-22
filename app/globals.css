@@ -500,6 +500,18 @@
   }
 }
 
+/* Beberapa tempat yang bertumpuk di peta. Netral, bukan warna penilaian: isinya
+   bisa campuran, jadi warnanya tidak boleh menyiratkan salah satu. */
+.leaflet-container .penanda-kelompok {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-on-brand);
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-weight: 700;
+}
+
 /* Latar di balik dialog panduan: warna 1, tembus pandang. */
 .panduan::backdrop {
   background: rgb(32 30 29 / 0.6);

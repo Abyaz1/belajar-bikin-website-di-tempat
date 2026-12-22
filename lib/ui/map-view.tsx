@@ -18,6 +18,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import type { Verdict } from "./api/types";
+import { kelompokkan } from "./kelompok-penanda";
 
 export interface MapPlace {
   id: string;
@@ -60,6 +61,12 @@ function iconHtml(v: Verdict) {
   const s = SHAPE[v];
   return `<svg viewBox="0 0 24 24" width="36" height="36" fill="${s.fill}" stroke="${s.line}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s.path}</svg>`;
 }
+
+/** Penanda 36px dan lingkaran kelompok 44px: di bawah jarak ini mereka bertumpuk. */
+const JARAK_KELOMPOK = 48;
+/** Mulai zoom ini semua penanda ditampilkan sendiri, supaya tempat yang nyaris
+ *  sekoordinat tetap bisa dibuka satu per satu. */
+const ZOOM_TANPA_KELOMPOK = 19;
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -112,15 +119,59 @@ export function MapView({
           `<strong>${escapeHtml(places[i].name)}</strong><br>${escapeHtml(places[i].verdictText)}${places[i].demo ? "<br>Data demonstrasi, bukan tempat asli" : ""}<br><a href="${escapeHtml(places[i].href)}">Buka laporan tempat</a>`,
         ),
       );
-      markers.forEach((m) => m.addTo(map!));
-      const ruang = { paddingTopLeft: [24, 120] as [number, number], paddingBottomRight: [24, 200] as [number, number] };
+
+      // Penanda yang bertumpuk diganti satu lingkaran berisi jumlahnya, dihitung
+      // ulang tiap kali zoom berubah. Ketuk untuk memperbesar ke anggotanya.
+      const lapisan = L.layerGroup().addTo(map);
+      const susun = () => {
+        const zoom = map!.getZoom();
+        const titik = places.map((p) => {
+          const { x, y } = map!.project([p.lat, p.lon], zoom);
+          return { x, y, golongan: p.demo ? "contoh" : "asli" };
+        });
+        const kelompok = kelompokkan(titik, zoom >= ZOOM_TANPA_KELOMPOK ? 0 : JARAK_KELOMPOK);
+        const lama = new Set(lapisan.getLayers());
+        for (const anggota of kelompok) {
+          if (anggota.length === 1) {
+            // Penanda yang tetap tampil tidak dipasang ulang, supaya popup-nya
+            // tidak tertutup saat peta diperbesar.
+            if (!lama.delete(markers[anggota[0]])) lapisan.addLayer(markers[anggota[0]]);
+            continue;
+          }
+          const batas = L.latLngBounds(anggota.map((i) => markers[i].getLatLng()));
+          const jenis = places[anggota[0]].demo ? "contoh berisi data demonstrasi" : "tempat";
+          L.marker(batas.getCenter(), {
+            keyboard: false,
+            title: `${anggota.length} ${jenis} berdekatan. Ketuk untuk memperbesar.`,
+            icon: L.divIcon({
+              html: String(anggota.length),
+              className: "penanda-kelompok",
+              iconSize: [44, 44],
+              iconAnchor: [22, 22],
+            }),
+          })
+            .on("click", () => {
+              const tujuan = Math.max(map!.getBoundsZoom(batas.pad(0.2)), zoom + 1);
+              map!.setView(batas.getCenter(), Math.min(tujuan, ZOOM_TANPA_KELOMPOK));
+            })
+            .addTo(lapisan);
+        }
+        lama.forEach((l) => lapisan.removeLayer(l));
+      };
+      map.on("zoomend", susun);
+
+      // Ruang bawah sampai atas tombol zoom, supaya tidak ada penanda di baliknya.
+      // Di layar pendek dikurangi, daripada petanya terpaksa menjauh.
+      const bawah = Math.max(200, Math.min(330, map.getSize().y - 370));
+      const ruang = { paddingTopLeft: [20, 130] as [number, number], paddingBottomRight: [20, bawah] as [number, number] };
       // Batas awal mengikuti tempat asli saja. Contoh terletak jauh dari koridor
       // dan akan membuat penanda koridor bertumpuk.
       const penandaAsli = markers.filter((_, i) => !places[i].demo);
       const acuan = penandaAsli.length > 0 ? penandaAsli : markers;
-      if (acuan.length > 1) map.fitBounds(L.featureGroup(acuan).getBounds().pad(0.15), ruang);
+      if (acuan.length > 1) map.fitBounds(L.featureGroup(acuan).getBounds(), ruang);
       else if (acuan.length === 1) map.setView(acuan[0].getLatLng(), 17);
       else map.setView([-6.8915, 107.616], 15);
+      susun();
     })();
 
     return () => {
