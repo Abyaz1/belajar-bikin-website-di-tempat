@@ -10,6 +10,7 @@ import "server-only";
  */
 
 import { cache } from "react";
+import { connection } from "next/server";
 import {
   muatDaftarTempat,
   muatFoto,
@@ -47,6 +48,8 @@ export class ApiError extends Error {
 }
 
 export const getPlaces = cache(async function getPlaces(profile: ProfileCode): Promise<PlaceSummary[]> {
+  // Jangan pernah dirender saat build: butuh basis data, dan isinya harus terkini.
+  await connection();
   try {
     const [tempat, aturan, tipe] = await Promise.all([
       muatDaftarTempat(null, LIMIT_BAWAAN),
@@ -154,6 +157,8 @@ export const getAudit = cache(async function getAudit(
 });
 
 export const getProfiles = cache(async function getProfiles(): Promise<ProfileInfo[]> {
+  // Sama dengan getPlaces: halaman pemanggilnya tidak punya masukan per permintaan.
+  await connection();
   try {
     const { rules, minimum } = await muatAturan();
     return profilPublik(rules, minimum);
