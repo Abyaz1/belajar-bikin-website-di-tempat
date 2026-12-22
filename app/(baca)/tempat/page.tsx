@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPlaces } from "@/lib/ui/api/server";
 import { PROFILES, VERDICTS, isProfile, type PlaceSummary, type ProfileCode, type Verdict } from "@/lib/ui/api/types";
-import { Button, ButtonLink } from "@/lib/ui/button";
+import { Button } from "@/lib/ui/button";
 import { PROFILE_LABEL, VERDICT_LABEL } from "@/lib/ui/copy";
 import { cx } from "@/lib/ui/cx";
 import { PilihProfilVisual } from "@/lib/ui/pilih-profil";
@@ -10,7 +10,7 @@ import { pisahkanTempat } from "@/lib/ui/pisah-tempat";
 import { PlaceCard } from "@/lib/ui/place-card";
 import { ProfileAnnouncer } from "@/lib/ui/profile-announcer";
 import { ProfilePicker } from "@/lib/ui/profile-picker";
-import { LatarDoodle } from "@/lib/ui/latar-doodle";
+import { TampilLagi } from "@/lib/ui/tampil-lagi";
 
 // L2 — daftar tempat (tampilan utama). Tampilan peta tersedia di rute /peta.
 
@@ -22,6 +22,9 @@ const JENIS: { label: string; q: string }[] = [
   { label: "Fasilitas kesehatan", q: "fasilitas kesehatan" },
 ];
 
+/** Banyak kartu per langkah: genap, supaya dua kolom di layar lebar terisi rata. */
+const LANGKAH = 12;
+
 type Search = Awaited<PageProps<"/tempat">["searchParams"]>;
 
 function parse(sp: Search) {
@@ -29,13 +32,16 @@ function parse(sp: Search) {
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
   // Tautan hitungan di beranda membuka daftar yang sudah disaring menurut penilaian.
   const penilaian = VERDICTS.find((v) => v === sp.penilaian) ?? null;
-  return { profile, q, penilaian };
+  const diminta = Number(sp.tampil);
+  const tampil = Number.isSafeInteger(diminta) && diminta > LANGKAH ? diminta : LANGKAH;
+  return { profile, q, penilaian, tampil };
 }
 
-function href(profile: ProfileCode, q: string, penilaian: Verdict | null = null) {
+function href(profile: ProfileCode, q: string, penilaian: Verdict | null = null, tampil = LANGKAH) {
   const p = new URLSearchParams({ profil: profile });
   if (q) p.set("q", q);
   if (penilaian) p.set("penilaian", penilaian);
+  if (tampil > LANGKAH) p.set("tampil", String(tampil));
   return `/tempat?${p}`;
 }
 
@@ -50,6 +56,9 @@ export async function generateMetadata({ searchParams }: PageProps<"/tempat">): 
 
 function summarize(places: PlaceSummary[], profile: ProfileCode): string {
   if (places.length === 0) return `Belum ada tempat untuk dinilai bagi profil ${PROFILE_LABEL[profile]}.`;
+  if (places.every((p) => p.verdict === "belum_dapat_dipastikan")) {
+    return `${places.length} tempat, semuanya belum dapat dipastikan untuk profil ${PROFILE_LABEL[profile]}. Sebagian besar baru punya lokasi dari OpenStreetMap tanpa bukti kondisi fisik, dan kami tidak menebak.`;
+  }
   const parts = VERDICTS.map((v) => {
     const n = places.filter((p) => p.verdict === v).length;
     return n > 0 ? `${n} ${VERDICT_LABEL[v].toLowerCase()}` : null;
@@ -58,12 +67,11 @@ function summarize(places: PlaceSummary[], profile: ProfileCode): string {
 }
 
 export default async function Page({ searchParams }: PageProps<"/tempat">) {
-  const { profile, q, penilaian } = parse(await searchParams);
+  const { profile, q, penilaian, tampil } = parse(await searchParams);
 
   if (!profile) {
     return (
       <div className="space-y-8">
-        <LatarDoodle />
         <h1 className="text-screen">Daftar tempat</h1>
         <PilihProfilVisual
           hrefs={Object.fromEntries(PROFILES.map((p) => [p, href(p, q, penilaian)])) as Record<ProfileCode, string>}
@@ -81,29 +89,28 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
   const cocokNama = asli.filter(cariNama);
   const places = cocokNama.filter(cariPenilaian);
   const contohCocok = contoh.filter(cariNama).filter(cariPenilaian);
+  const terlihat = places.slice(0, tampil);
+  const sisa = places.length - terlihat.length;
+  const saringanAktif = [
+    JENIS.find((j) => j.q && j.q === needle)?.label,
+    penilaian ? VERDICT_LABEL[penilaian] : null,
+  ].filter(Boolean);
   const summary = summarize(asli, profile);
   const hrefs = Object.fromEntries(PROFILES.map((p) => [p, href(p, q, penilaian)])) as Record<ProfileCode, string>;
 
   return (
-    <div className="space-y-8">
-      <LatarDoodle />
+    <div className="space-y-6">
       <div className="space-y-4">
         <h1 className="text-screen">Daftar tempat</h1>
         <ProfilePicker current={profile} hrefs={hrefs} />
         <ProfileAnnouncer profile={profile} message={`Penilaian diperbarui. ${summary}`} />
-        <p>{summary}</p>
-        {asli.length > 0 && asli.every((p) => p.verdict === "belum_dapat_dipastikan") ? (
-          <p className="text-meta text-ink-muted">
-            Sebagian besar tempat baru punya lokasi dari OpenStreetMap, tanpa satu pun bukti kondisi fisik. Itu masalah
-            yang sedang kami kerjakan, dan kami tidak menutupinya dengan tebakan.
-          </p>
-        ) : null}
+        <p className="text-meta">{summary}</p>
       </div>
 
-      <form method="get" action="/tempat" role="search" className="flex flex-wrap items-end gap-3">
+      <form method="get" action="/tempat" role="search" className="flex items-end gap-3">
         <input type="hidden" name="profil" value={profile} />
         {penilaian ? <input type="hidden" name="penilaian" value={penilaian} /> : null}
-        <div className="min-w-0 flex-1 basis-64">
+        <div className="min-w-0 flex-1">
           <label htmlFor="cari" className="block font-semibold">
             Cari nama atau jenis tempat
           </label>
@@ -120,65 +127,76 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
         </Button>
       </form>
 
-      {/* Pintasan pencarian per jenis tempat: satu ketukan, tanpa mengetik.
-          Hanya tautan ke ?q=, tidak ada yang disimpan di peramban. */}
-      <nav aria-label="Pintasan jenis tempat" className="space-y-2">
-        <p className="text-meta font-semibold">Jenis tempat</p>
-        <ul className="flex flex-wrap gap-2">
-          {JENIS.map((j) => {
-            const aktif = q.toLowerCase() === j.q;
-            return (
-              <li key={j.label}>
-                <Link
-                  href={href(profile, j.q, penilaian)}
-                  aria-current={aktif ? "true" : undefined}
-                  scroll={false}
-                  className={cx(CHIP, aktif ? CHIP_AKTIF : CHIP_BIASA)}
-                >
-                  {j.label}
-                  {aktif ? <span className="sr-only"> (dipilih)</span> : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {/* Saringan dilipat supaya kartu pertama terjangkau tanpa menggulir jauh di
+          HP. Saringan yang aktif disebut di judulnya, jadi tidak pernah tersembunyi. */}
+      <details className="group rounded-md border border-line-control bg-surface">
+        <summary className="flex min-h-12 list-none items-center justify-between gap-3 rounded-md px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+          <span>{saringanAktif.length > 0 ? `Saringan: ${saringanAktif.join(", ")}` : "Saring daftar"}</span>
+          <span aria-hidden="true" className="text-section text-ink-muted group-open:rotate-90">
+            ›
+          </span>
+        </summary>
+        <div className="space-y-4 border-t border-line p-4">
+          {/* Pintasan pencarian per jenis tempat: satu ketukan, tanpa mengetik.
+              Hanya tautan ke ?q=, tidak ada yang disimpan di peramban. */}
+          <nav aria-label="Pintasan jenis tempat" className="space-y-2">
+            <p className="text-meta font-semibold">Jenis tempat</p>
+            <ul className="flex flex-wrap gap-2">
+              {JENIS.map((j) => {
+                const aktif = q.toLowerCase() === j.q;
+                return (
+                  <li key={j.label}>
+                    <Link
+                      href={href(profile, j.q, penilaian)}
+                      aria-current={aktif ? "true" : undefined}
+                      scroll={false}
+                      className={cx(CHIP, aktif ? CHIP_AKTIF : CHIP_BIASA)}
+                    >
+                      {j.label}
+                      {aktif ? <span className="sr-only"> (dipilih)</span> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-      <nav aria-label="Saring menurut penilaian" className="space-y-2">
-        <p className="text-meta font-semibold">Penilaian untuk {PROFILE_LABEL[profile]}</p>
-        <ul className="flex flex-wrap gap-2">
-          {[null, ...VERDICTS].map((v) => {
-            const aktif = v === penilaian;
-            const jumlah = v ? cocokNama.filter((p) => p.verdict === v).length : cocokNama.length;
-            return (
-              <li key={v ?? "semua"}>
-                <Link
-                  href={href(profile, q, v)}
-                  aria-current={aktif ? "true" : undefined}
-                  scroll={false}
-                  className={cx(CHIP, aktif ? CHIP_AKTIF : CHIP_BIASA)}
-                >
-                  {v ? VERDICT_LABEL[v] : "Semua"} ({jumlah})
-                  {aktif ? <span className="sr-only"> (dipilih)</span> : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      <div className="flex justify-end">
-        <ButtonLink href={`/peta?profil=${profile}`} variant="sekunder">
-          Lihat sebagai peta
-        </ButtonLink>
-      </div>
+          <nav aria-label="Saring menurut penilaian" className="space-y-2">
+            <p className="text-meta font-semibold">Penilaian untuk {PROFILE_LABEL[profile]}</p>
+            <ul className="flex flex-wrap gap-2">
+              {[null, ...VERDICTS].map((v) => {
+                const aktif = v === penilaian;
+                const jumlah = v ? cocokNama.filter((p) => p.verdict === v).length : cocokNama.length;
+                return (
+                  <li key={v ?? "semua"}>
+                    <Link
+                      href={href(profile, q, v)}
+                      aria-current={aktif ? "true" : undefined}
+                      scroll={false}
+                      className={cx(CHIP, aktif ? CHIP_AKTIF : CHIP_BIASA)}
+                    >
+                      {v ? VERDICT_LABEL[v] : "Semua"} ({jumlah})
+                      {aktif ? <span className="sr-only"> (dipilih)</span> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      </details>
 
       <section aria-labelledby="judul-daftar" className="space-y-4">
-        <h2 id="judul-daftar" className="text-section">
-          {q || penilaian
-            ? `${places.length} tempat cocok${q ? ` dengan “${q}”` : ""}${penilaian ? `, ${VERDICT_LABEL[penilaian].toLowerCase()}` : ""}`
-            : `${places.length} tempat`}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h2 id="judul-daftar" className="text-section">
+            {q || penilaian
+              ? `${places.length} tempat cocok${q ? ` dengan “${q}”` : ""}${penilaian ? `, ${VERDICT_LABEL[penilaian].toLowerCase()}` : ""}`
+              : `${places.length} tempat`}
+          </h2>
+          <Link href={`/peta?profil=${profile}`} className="inline-flex min-h-12 items-center font-semibold">
+            Lihat sebagai peta
+          </Link>
+        </div>
         {places.length === 0 ? (
           <div className="space-y-2 rounded-md border border-line p-4">
             <p>{q || penilaian ? "Tidak ada tempat yang cocok dengan saringan ini." : "Belum ada tempat di koridor ini."}</p>
@@ -190,17 +208,24 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
           </div>
         ) : (
           <ul className="grid gap-4 md:grid-cols-2">
-            {places.map((p, i) => (
+            {terlihat.map((p, i) => (
               <PlaceCard
                 key={p.id}
                 place={p}
                 profile={profile}
                 href={`/tempat/${encodeURIComponent(p.id)}?profil=${profile}`}
                 urutan={i}
+                idTautan={`tempat-ke-${i}`}
               />
             ))}
           </ul>
         )}
+        <TampilLagi
+          key={`${profile}|${q}|${penilaian}`}
+          href={sisa > 0 ? href(profile, q, penilaian, tampil + LANGKAH) : null}
+          tampil={terlihat.length}
+          tambah={Math.min(sisa, LANGKAH)}
+        />
         <p className="text-meta text-ink-muted">
           Lokasi dari <a href="https://www.openstreetmap.org/copyright">© kontributor OpenStreetMap</a>, lisensi ODbL.
         </p>
@@ -223,7 +248,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
                 place={p}
                 profile={profile}
                 href={`/tempat/${encodeURIComponent(p.id)}?profil=${profile}`}
-                urutan={places.length + i}
+                urutan={terlihat.length + i}
               />
             ))}
           </ul>
