@@ -22,13 +22,12 @@
     "@google/genai": "^2.23.0",
     "google-auth-library": "^11.1.0",
     "leaflet": "^1.9.4",
-    "next": "16.3.5",
+    "next": "16.5.3",
     "pg": "^8.23.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
-    "sharp": "^0.35.4",
-    "zod": "^4.6.5"
+    "sharp": "^0.35.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -38,7 +37,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite-node": "^6.0.0",
