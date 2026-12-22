@@ -9,7 +9,6 @@ import { ButtonLink } from "@/lib/ui/button";
 import { VANTAGE_LABEL, attributeLabel, attributeVantage, valueOption, valueSentence } from "@/lib/ui/copy";
 import { EvidencePanel } from "@/lib/ui/evidence";
 import { formatDate } from "@/lib/ui/format";
-import { LatarDoodle } from "@/lib/ui/latar-doodle";
 import { naskahAtribut } from "../../../../_bacakan/naskah";
 import { TombolBacakan } from "../../../../_bacakan/tombol-bacakan";
 
@@ -46,8 +45,6 @@ export default async function Page({ params, searchParams }: PageProps<"/tempat/
 
   return (
     <div className="space-y-8">
-      <LatarDoodle />
-
       <nav aria-label="Jejak halaman" className="breadcrumb text-meta">
         <Link href={`/tempat${profileQuery}`}>Daftar tempat</Link> <span aria-hidden="true" className="panah">›</span>{" "}
         <Link href={placeHref}>{facts.name}</Link> <span aria-hidden="true" className="panah">›</span>{" "}

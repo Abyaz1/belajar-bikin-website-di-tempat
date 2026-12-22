@@ -6,7 +6,6 @@ import { isProfile } from "@/lib/ui/api/types";
 import { DemoLabel } from "@/lib/ui/badges";
 import { attributeLabel } from "@/lib/ui/copy";
 import { AuditTimeline } from "@/lib/ui/evidence";
-import { LatarDoodle } from "@/lib/ui/latar-doodle";
 
 // L6 — jejak audit. Selalu bisa dibuka tanpa akun dan tanpa profil di URL.
 // Memuat SEMUA kejadian, termasuk kontribusi yang ditolak.
@@ -33,8 +32,6 @@ export default async function Page({ params, searchParams }: PageProps<"/tempat/
 
   return (
     <div className="space-y-8">
-      <LatarDoodle />
-
       <nav aria-label="Jejak halaman" className="breadcrumb text-meta">
         <Link href={`/tempat/${encodeURIComponent(id)}${profileQuery}`}>{trail.place.name}</Link>{" "}
         <span aria-hidden="true" className="panah">›</span>{" "}
