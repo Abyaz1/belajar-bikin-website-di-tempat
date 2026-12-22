@@ -3,19 +3,20 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { getPlaces } from "@/lib/ui/api/server";
 import { PROFILES, VERDICTS, isProfile, type PlaceSummary, type ProfileCode } from "@/lib/ui/api/types";
-import { DemoLabel, VERDICT_CLASS, VerdictBadge } from "@/lib/ui/badges";
+import { Button } from "@/lib/ui/button";
 import { COOKIE_PANDUAN } from "@/lib/ui/cara-kerja";
 import { PROFILE_LABEL, VERDICT_LABEL } from "@/lib/ui/copy";
-import { cx } from "@/lib/ui/cx";
 import { IconSearch, VERDICT_ICON } from "@/lib/ui/icons";
+import { JalurPemandu } from "@/lib/ui/jalur-pemandu";
 import { PanduanAwal } from "@/lib/ui/panduan-awal";
 import { pisahkanTempat } from "@/lib/ui/pisah-tempat";
+import { PlaceCard } from "@/lib/ui/place-card";
 import { ProfilePicker } from "@/lib/ui/profile-picker";
 
-// L1 beranda, arah desain 1b "Daftar dulu": jawabannya terbaca sebelum peta
-// dibuka. Satu kolom pencarian, hitungan penilaian untuk profil yang aktif
-// (tiap hitungan membuka daftar yang sudah disaring), lalu beberapa tempat.
-// Kunjungan pertama menampilkan sapaan panduan singkat.
+// L1 beranda, arah desain "Jalur pemandu": tanya tujuan, pilih profil di atas
+// ubin pemandu, lalu jawabannya. Hitungan penilaian hanya tampil kalau memang
+// ada isinya; selama semua tempat belum dapat dipastikan, satu kalimat jujur
+// menggantikan empat kotak angka. Kunjungan pertama menampilkan sapaan singkat.
 
 const BANYAK_TEMPAT = 3;
 
@@ -43,21 +44,25 @@ export default async function Page({ searchParams }: PageProps<"/">) {
     gagal = true;
   }
 
-  // Hitungan hanya dari tempat asli, sama dengan hitungan di /tempat. Contoh
-  // boleh ikut di "Mulai dari sini" karena laporannya terisi, dengan label.
+  // Hitungan hanya dari tempat asli, sama dengan hitungan di /tempat. Selama
+  // belum ada tempat asli yang diperiksa, satu contoh ikut tampil (berlabel)
+  // supaya pengunjung melihat bentuk laporan yang terisi.
   const { asli, contoh } = pisahkanTempat(places);
   const hitung = (v: (typeof VERDICTS)[number]) => asli.filter((p) => p.verdict === v).length;
-  const teratas = [...asli, ...contoh].sort((a, b) => diperiksa(b) - diperiksa(a)).slice(0, BANYAK_TEMPAT);
+  const semuaBelum = asli.length > 0 && hitung("belum_dapat_dipastikan") === asli.length;
+  const urut = (daftar: PlaceSummary[]) => [...daftar].sort((a, b) => diperiksa(b) - diperiksa(a));
+  const perluContoh = !asli.some((p) => diperiksa(p) > 0);
+  const teratas = [...(perluContoh ? urut(contoh).slice(0, 1) : []), ...urut(asli)].slice(0, BANYAK_TEMPAT);
   const hrefs = Object.fromEntries(PROFILES.map((p) => [p, `/?profil=${p}`])) as Record<ProfileCode, string>;
 
   return (
     <>
-      <div className="space-y-12 md:space-y-16">
-        <section className="space-y-6 rounded-lg bg-bukti-ok-fill px-5 py-8 md:px-10 md:py-12">
-          <h1 style={{ "--i": 0 } as CSSProperties} className="masuk text-hero text-ink">
-            Mau ke mana hari ini?
-          </h1>
-          <p style={{ "--i": 1 } as CSSProperties} className="masuk max-w-xl text-body text-ink-muted">
+      <section className="grid gap-6 pb-8 md:grid-cols-[1.2fr_1fr] md:items-end md:gap-12 md:pb-10">
+        <h1 style={{ "--i": 0 } as CSSProperties} className="masuk text-hero">
+          Mau ke mana hari&nbsp;ini?
+        </h1>
+        <div className="space-y-6">
+          <p style={{ "--i": 1 } as CSSProperties} className="masuk text-card font-normal">
             Kondisi fisik tempat di koridor UNPAD Dipatiukur, berbukti foto.
           </p>
           <form
@@ -66,114 +71,97 @@ export default async function Page({ searchParams }: PageProps<"/">) {
             role="search"
             aria-label="Cari tempat"
             style={{ "--i": 2 } as CSSProperties}
-            className="masuk flex max-w-2xl flex-col gap-2 rounded-lg border border-line-control bg-surface p-2 sm:flex-row sm:items-center"
+            className="masuk space-y-2"
           >
             <input type="hidden" name="profil" value={profile} />
-            <label className="block min-w-0 flex-1 rounded-md px-3 py-1">
-              <span className="block text-label font-normal text-ink-muted">Cari tempat</span>
+            <label htmlFor="cari" className="block font-bold">
+              Cari nama atau jenis tempat
+            </label>
+            <div className="flex gap-2">
               <input
+                id="cari"
                 name="q"
                 type="search"
-                placeholder="Nama tempat atau jenisnya"
-                className="block min-h-12 w-full bg-transparent text-body text-ink placeholder:text-ink-muted"
+                className="block min-h-14 w-full min-w-0 flex-1 rounded-md border-2 border-line-control bg-surface px-4"
               />
-            </label>
-            <button
-              type="submit"
-              className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-pill bg-action px-6 font-semibold text-on-brand hover:opacity-90"
-            >
-              <IconSearch />
-              Cari
-            </button>
+              <Button type="submit" large>
+                <IconSearch />
+                Cari
+              </Button>
+            </div>
           </form>
-        </section>
+        </div>
+      </section>
 
-        <section aria-labelledby="judul-ringkasan" className="space-y-5">
-          <div className="space-y-4">
-            <h2 id="judul-ringkasan" className="text-display text-ink">
-              {gagal ? "Data tempat belum dapat dimuat" : `${asli.length} tempat di koridor ini`}
-            </h2>
-            {contoh.length > 0 ? (
-              <p className="text-meta text-ink-muted">
-                Tidak termasuk {contoh.length} tempat contoh berisi data demonstrasi.
-              </p>
-            ) : null}
-            <ProfilePicker current={profile} hrefs={hrefs} />
-          </div>
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {VERDICTS.map((v) => {
-              const Ikon = VERDICT_ICON[v];
-              return (
-                <li key={v}>
-                  <Link
-                    href={daftarHref(profile, v)}
-                    className={cx(
-                      "flex h-full min-h-12 flex-col gap-2 rounded-lg border-2 p-4 no-underline hover:opacity-90",
-                      VERDICT_CLASS[v],
-                    )}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Ikon />
-                      <span className="text-display leading-none">{hitung(v)}</span>
-                    </span>
-                    <span className="text-label">
-                      {VERDICT_LABEL[v]}
-                      <span className="sr-only"> untuk {PROFILE_LABEL[profile]}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section aria-labelledby="judul-tempat" className="space-y-4">
-          <h2 id="judul-tempat" className="text-section">
-            Mulai dari sini
+      <section aria-labelledby="judul-profil" className="selebar-layar bg-accent">
+        <JalurPemandu baris={1} className="md:hidden" />
+        <JalurPemandu baris={2} className="hidden md:block" />
+        <div className="isi-selebar-layar space-y-4 pb-10 pt-8 md:pb-12">
+          <h2 id="judul-profil" className="text-display">
+            Nilai tempat untuk siapa?
           </h2>
-          {teratas.length === 0 ? (
-            <p className="rounded-lg border border-line bg-surface p-6 text-meta text-ink-muted">
-              {gagal ? "Coba muat ulang halaman ini sebentar lagi." : "Belum ada tempat di koridor ini."}
-            </p>
-          ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
-              {teratas.map((p, i) => (
-                <li
-                  key={p.id}
-                  className="card-link flex items-center justify-between gap-4 rounded-lg border border-line-control bg-surface p-4"
-                >
-                  <div className="min-w-0 space-y-2">
-                    <h3 className="text-card">
-                      <Link
-                        href={`/tempat/${encodeURIComponent(p.id)}?profil=${profile}`}
-                        className="stretch text-ink no-underline hover:underline"
-                      >
-                        {p.name}
-                      </Link>
-                    </h3>
-                    {p.category ? <p className="text-meta text-ink-muted">{p.category}</p> : null}
-                    <VerdictBadge key={profile} verdict={p.verdict} profile={profile} stempel={i} />
-                    {p.is_demo_seed ? (
-                      <div>
-                        <DemoLabel />
-                      </div>
-                    ) : null}
-                  </div>
-                  <span aria-hidden="true" className="panah text-section text-ink-muted">
-                    ›
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href={daftarHref(profile)} className="inline-flex min-h-12 items-center gap-2 font-semibold">
-            Lihat semua tempat <span aria-hidden="true" className="panah">›</span>
-          </Link>
-        </section>
-      </div>
+          <ProfilePicker besar current={profile} hrefs={hrefs} />
+        </div>
+      </section>
 
-      {/* Di luar wadah berjarak: dialog tertutup tetap dihitung sebagai saudara
-          oleh space-y dan akan menambah celah di atas kaki halaman. */}
+      <section aria-labelledby="judul-ringkasan" className="space-y-6 pt-12 md:pt-16">
+        <div className="space-y-3">
+          <h2 id="judul-ringkasan" className="text-display">
+            {gagal
+              ? "Data tempat belum dapat dimuat"
+              : semuaBelum
+                ? `${asli.length} tempat, belum ada yang pasti`
+                : `${asli.length} tempat di koridor ini`}
+          </h2>
+          {gagal ? (
+            <p>Coba muat ulang halaman ini sebentar lagi.</p>
+          ) : semuaBelum ? (
+            <p className="max-w-[62ch]">
+              Semuanya belum dapat dipastikan untuk {PROFILE_LABEL[profile]}.{" "}
+              {perluContoh
+                ? "Kami baru punya lokasinya, belum bukti kondisinya, dan kami tidak menebak."
+                : "Sebagian kondisinya sudah diperiksa, tetapi buktinya belum cukup, dan kami tidak menebak."}
+              {perluContoh && contoh.length > 0 ? " Tempat contoh di bawah menunjukkan tampilan saat buktinya sudah ada." : null}
+            </p>
+          ) : asli.length > 0 ? (
+            <ul className="flex flex-wrap gap-x-8">
+              {VERDICTS.filter((v) => hitung(v) > 0).map((v) => {
+                const Ikon = VERDICT_ICON[v];
+                return (
+                  <li key={v}>
+                    <Link href={daftarHref(profile, v)} className="inline-flex min-h-12 items-center gap-2 font-bold">
+                      <Ikon />
+                      {hitung(v)} {VERDICT_LABEL[v].toLowerCase()}
+                      <span className="sr-only"> untuk {PROFILE_LABEL[profile]}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </div>
+
+        {teratas.length === 0 ? (
+          gagal ? null : <p>Belum ada tempat di koridor ini.</p>
+        ) : (
+          <ul className="border-b-2 border-line-control">
+            {teratas.map((p, i) => (
+              <PlaceCard
+                key={p.id}
+                place={p}
+                profile={profile}
+                href={`/tempat/${encodeURIComponent(p.id)}?profil=${profile}`}
+                urutan={i}
+                ringkas
+              />
+            ))}
+          </ul>
+        )}
+        <Link href={daftarHref(profile)} className="inline-flex min-h-12 items-center gap-2 font-bold">
+          Lihat semua tempat <span aria-hidden="true" className="panah">›</span>
+        </Link>
+      </section>
+
       <PanduanAwal terbuka={!sudahPanduan} profilAktif={profile} />
     </>
   );

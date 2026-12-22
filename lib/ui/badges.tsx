@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { AttributeStatus, ProfileCode, Verdict } from "./api/types";
-import { verdictWithProfile } from "./copy";
+import { PROFILE_LABEL, VERDICT_LABEL, verdictWithProfile } from "./copy";
 import { cx } from "./cx";
 import { formatDate } from "./format";
 import { IconArrowsOpposed, IconCircleDashed, IconClock, IconShield, VERDICT_ICON } from "./icons";
@@ -8,14 +8,14 @@ import { IconArrowsOpposed, IconCircleDashed, IconClock, IconShield, VERDICT_ICO
 // ── Badge penilaian ─────────────────────────────────────────────────────────
 // Satu-satunya tempat warna semantik dipakai. Ikon berbentuk khas + teks +
 // NAMA PROFIL: tanpa nama profil, badge terbaca sebagai penilaian mutlak.
-// "Belum dapat dipastikan" bergaris putus-putus, sama dengan tepi kartu tempat
-// dan penanda peta, supaya pembedanya tetap terbaca tanpa warna.
+// Tanpa kotak dan isian: bentuk luar ikonnya (segi delapan, segitiga, lingkaran)
+// yang membedakan tanpa warna.
 
-export const VERDICT_CLASS: Record<Verdict, string> = {
-  tidak_dapat_diakses: "text-tidak-ink bg-tidak-fill border-tidak-line",
-  dengan_catatan: "text-catatan-ink bg-catatan-fill border-catatan-line",
-  dapat_diakses: "text-dapat-ink bg-dapat-fill border-dapat-line",
-  belum_dapat_dipastikan: "text-belum-ink bg-belum-fill border-belum-line border-dashed",
+const VERDICT_INK: Record<Verdict, string> = {
+  tidak_dapat_diakses: "text-tidak-ink",
+  dengan_catatan: "text-catatan-ink",
+  dapat_diakses: "text-dapat-ink",
+  belum_dapat_dipastikan: "text-belum-ink",
 };
 
 export function VerdictBadge({
@@ -33,18 +33,28 @@ export function VerdictBadge({
   stempel?: number;
 }) {
   const Icon = VERDICT_ICON[verdict];
+  const besar = size === "besar";
   return (
     <span
       style={stempel === undefined ? undefined : ({ "--i": stempel } as CSSProperties)}
       className={cx(
-        "inline-flex items-center gap-2 rounded-pill border font-semibold",
+        "inline-flex",
+        besar ? "items-start gap-4" : "items-center gap-2 text-meta font-bold leading-tight",
         stempel !== undefined && "stempel",
-        size === "besar" ? "px-4 py-2 text-card border-2" : "px-3 py-1 text-label",
-        VERDICT_CLASS[verdict],
+        VERDICT_INK[verdict],
       )}
     >
-      <Icon />
-      {verdictWithProfile(verdict, profile)}
+      <span aria-hidden="true" className={cx("shrink-0", besar ? "text-[2.75rem] leading-none" : "text-section leading-none")}>
+        <Icon />
+      </span>
+      {besar ? (
+        <span>
+          <span className="block text-display">{VERDICT_LABEL[verdict]}</span>{" "}
+          <span className="block text-card font-normal text-ink">untuk {PROFILE_LABEL[profile]}</span>
+        </span>
+      ) : (
+        <span>{verdictWithProfile(verdict, profile)}</span>
+      )}
     </span>
   );
 }
@@ -103,7 +113,7 @@ function Chip({ className, children }: { className: string; children: ReactNode 
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-2 rounded-pill border-2 px-3 py-1 text-label",
+        "inline-flex items-center gap-2 rounded-sm border-2 px-3 py-1 text-label",
         className,
       )}
     >

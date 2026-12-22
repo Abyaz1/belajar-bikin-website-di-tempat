@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { LatarDoodle } from "@/lib/ui/latar-doodle";
+import { ButtonLink } from "@/lib/ui/button";
+import { JalurPemandu } from "@/lib/ui/jalur-pemandu";
 
 export const metadata: Metadata = { title: "Halaman tidak ditemukan" };
 
@@ -9,26 +9,20 @@ export const metadata: Metadata = { title: "Halaman tidak ditemukan" };
 // halaman, dengan dua jalan kembali.
 export default function NotFound() {
   return (
-    <div className="max-w-2xl space-y-6">
-      <LatarDoodle />
-      <h1 className="text-screen">Halaman tidak ditemukan</h1>
-      <p>
+    <div className="space-y-8">
+      <h1 className="text-hero">Halaman tidak ditemukan</h1>
+      <div className="selebar-layar">
+        <JalurPemandu />
+      </div>
+      <p className="max-w-[62ch]">
         Alamat ini tidak cocok dengan halaman atau tempat mana pun di Astara. Tautannya mungkin salah ketik, atau tempat
         itu belum ada di data kami.
       </p>
       <div className="flex flex-wrap gap-3">
-        <Link
-          href="/tempat"
-          className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-action px-5 font-semibold text-on-brand no-underline"
-        >
-          Buka daftar tempat <span aria-hidden="true" className="panah">›</span>
-        </Link>
-        <Link
-          href="/"
-          className="inline-flex min-h-12 items-center rounded-pill border-2 border-line-control bg-surface px-5 font-semibold text-ink no-underline hover:border-brand hover:bg-surface-alt"
-        >
+        <ButtonLink href="/tempat">Buka daftar tempat</ButtonLink>
+        <ButtonLink href="/" variant="sekunder">
           Kembali ke beranda
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

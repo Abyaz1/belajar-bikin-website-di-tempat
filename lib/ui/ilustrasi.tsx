@@ -15,9 +15,9 @@ const PUTIH = "#ffffff";
 function Bingkai({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <svg viewBox="0 0 160 120" aria-hidden="true" focusable="false" className={className}>
-      <rect x="0" y="0" width="160" height="120" rx="16" fill={P4} />
+      <rect x="0" y="0" width="160" height="120" fill={P4} />
       <circle cx="118" cy="30" r="34" fill={P6} />
-      <rect x="0" y="100" width="160" height="20" fill={P6} opacity="0.55" />
+      <rect x="0" y="100" width="160" height="20" fill={P6} />
       <path d="M0 100h160" stroke={P2} strokeWidth="2" />
       {children}
     </svg>

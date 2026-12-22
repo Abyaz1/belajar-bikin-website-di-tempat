@@ -153,7 +153,7 @@ export function FotoTitikPandang({
 }) {
   if (!sumber?.photo_url) {
     return (
-      <p className="border-b-2 border-dashed border-line-control bg-surface-alt px-4 py-3 text-meta text-ink-muted">
+      <p className="border-b-2 border-line-control bg-surface-alt px-4 py-3 text-meta text-ink-muted">
         {/* Bukti yang lolos bisa saja tanpa foto tayang, misalnya karena wajah
             di foto gagal dikaburkan. Jangan ditulis seolah belum ada bukti. */}
         {adaBukti

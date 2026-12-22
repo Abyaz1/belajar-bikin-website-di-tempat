@@ -38,7 +38,7 @@ export function PilihProfilVisual({ hrefs }: { hrefs: Record<ProfileCode, string
           {PROFILES.map((p) => {
             const Ilustrasi = ILUSTRASI_PROFIL[p];
             return (
-              <li key={p} className="card-link flex overflow-hidden rounded-lg border border-line bg-surface sm:flex-col">
+              <li key={p} className="card-link flex overflow-hidden rounded-md border-2 border-line-control bg-surface sm:flex-col">
                 <Ilustrasi className="w-32 shrink-0 self-center sm:w-full" />
                 <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
                   <h3 className="text-card">
@@ -61,7 +61,7 @@ export function PilihProfilVisual({ hrefs }: { hrefs: Record<ProfileCode, string
           dipelajari di sini persis yang nanti ditemui. "Belum dapat
           dipastikan" dipisah: ia bukan tingkat keempat, tapi tanda belum ada
           bukti. */}
-      <section aria-labelledby="judul-arti" className="space-y-6 rounded-lg bg-surface p-6 md:p-8">
+      <section aria-labelledby="judul-arti" className="space-y-6 border-t-2 border-line-control pt-8">
         <div className="space-y-2">
           <h2 id="judul-arti" className="text-section">
             Cara membaca penilaian
@@ -81,8 +81,8 @@ export function PilihProfilVisual({ hrefs }: { hrefs: Record<ProfileCode, string
           ))}
         </dl>
         {/* Puncak legenda: kejujuran "belum tahu" adalah janji inti produk,
-            jadi ditaruh di Kertas Arsip, bidang yang sama dengan pernyataan
-            "Kami tidak menebak" di halaman Cara kerja. */}
+            jadi ditaruh di bidang kuning, sama dengan pernyataan serupa di
+            halaman Cara kerja. */}
         <dl className="grid gap-3 rounded-md bg-accent p-5 md:p-6 lg:grid-cols-[calc(27rem-1.5rem)_1fr] lg:items-center lg:gap-8">
           <dt className="min-w-0">
             <VerdictBadge verdict="belum_dapat_dipastikan" profile={CONTOH} />
@@ -94,7 +94,7 @@ export function PilihProfilVisual({ hrefs }: { hrefs: Record<ProfileCode, string
         </dl>
         <Link
           href="/profil"
-          className="inline-flex min-h-12 items-center gap-2 rounded-pill border-2 border-line-control bg-surface px-5 font-semibold text-ink no-underline hover:border-brand hover:bg-surface-alt"
+          className="inline-flex min-h-12 items-center gap-2 font-semibold"
         >
           Lihat aturan tiap profil <span aria-hidden="true" className="panah">›</span>
         </Link>

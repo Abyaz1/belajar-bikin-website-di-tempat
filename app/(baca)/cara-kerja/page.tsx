@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LANGKAH_CARA_KERJA } from "@/lib/ui/cara-kerja";
-import { LatarDoodle } from "@/lib/ui/latar-doodle";
+import { JalurPemandu } from "@/lib/ui/jalur-pemandu";
 
 export const metadata: Metadata = { title: "Cara kerja" };
 
@@ -9,31 +9,36 @@ export const metadata: Metadata = { title: "Cara kerja" };
 // selalu bisa dibaca ulang.
 export default function Page() {
   return (
-    <div className="max-w-3xl space-y-10">
-      <LatarDoodle />
-      <section className="space-y-4">
+    <div className="space-y-10">
+      <section className="max-w-3xl space-y-4">
         <h1 className="text-display">Cara kerja Astara</h1>
         <p className="text-card font-normal">
           Astara mencatat kondisi fisik pintu masuk, lift, dan toilet fasilitas publik. Setiap catatan membawa foto,
           tanggal foto diambil, dan hasil pemeriksaan keasliannya.
         </p>
-        <p className="rounded-md bg-accent px-4 py-3">
-          Kami tidak menyimpan kata &ldquo;aksesibel&rdquo;. Penilaian dihitung menurut kebutuhan Anda, dan kalau
-          buktinya belum ada, kami tulis belum tahu.
-        </p>
       </section>
 
-      <ol className="space-y-4">
+      <div className="selebar-layar bg-accent">
+        <JalurPemandu titik="tanpa" />
+        <p className="isi-selebar-layar py-6 text-section">
+          <span className="block max-w-[46ch]">
+            Kami tidak menyimpan kata &ldquo;aksesibel&rdquo;. Penilaian dihitung menurut kebutuhan Anda, dan kalau
+            buktinya belum ada, kami tulis belum tahu.
+          </span>
+        </p>
+      </div>
+
+      <ol className="max-w-3xl border-b-2 border-line-control">
         {LANGKAH_CARA_KERJA.map((l, i) => (
-          <li key={l.judul} className="flex gap-4 rounded-lg border border-line bg-surface p-6">
+          <li key={l.judul} className="flex gap-4 border-t-2 border-line-control py-6">
             <span
               aria-hidden="true"
-              className="inline-flex size-12 shrink-0 items-center justify-center rounded-pill bg-accent font-bold"
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-md bg-brand text-section text-accent"
             >
               {i + 1}
             </span>
             <div className="space-y-1">
-              <h2 className="text-card">{l.judul}</h2>
+              <h2 className="text-section">{l.judul}</h2>
               <p className="text-ink-muted">{l.isi}</p>
             </div>
           </li>

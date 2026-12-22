@@ -24,7 +24,7 @@ function tandaiSudahDilihat() {
 }
 
 const TOMBOL =
-  "inline-flex min-h-12 items-center justify-center rounded-pill px-6 font-semibold no-underline cursor-pointer";
+  "inline-flex min-h-12 items-center justify-center rounded-md px-6 font-semibold no-underline cursor-pointer";
 
 export function PanduanAwal({ terbuka, profilAktif }: { terbuka: boolean; profilAktif: ProfileCode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -49,15 +49,15 @@ export function PanduanAwal({ terbuka, profilAktif }: { terbuka: boolean; profil
       ref={ref}
       aria-labelledby="panduan-judul"
       onClose={tandaiSudahDilihat}
-      className="panduan m-auto w-[min(42rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border border-line bg-surface p-0 text-ink"
+      className="panduan m-auto w-[min(42rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-md border-2 border-line-control bg-surface p-0 text-ink"
     >
       <div className="space-y-6 p-6 md:p-8">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-block rounded-pill bg-accent px-3 py-1 text-label font-semibold text-ink">
+            <span className="inline-block rounded-sm bg-accent px-3 py-1 text-label font-semibold text-ink">
               Selamat datang di Astara
             </span>
-            <h2 id="panduan-judul" className="pt-1 text-screen">
+            <h2 id="panduan-judul" className="pt-1 text-section md:text-screen">
               Kenali kondisi fisik tempat sebelum berangkat
             </h2>
           </div>
@@ -95,8 +95,8 @@ export function PanduanAwal({ terbuka, profilAktif }: { terbuka: boolean; profil
                     onClick={() => pilih(p)}
                     aria-describedby={`petunjuk-${p}`}
                     className={cx(
-                      "flex h-full w-full cursor-pointer items-center gap-3 rounded-lg border bg-surface p-3 text-start transition-colors hover:bg-surface-alt sm:flex-col sm:items-stretch",
-                      aktif ? "border-[3px] border-action" : "border-line-control",
+                      "flex h-full w-full cursor-pointer items-center gap-3 rounded-md border-2 bg-surface p-3 text-start transition-colors hover:bg-surface-alt sm:flex-col sm:items-stretch",
+                      aktif ? "border-action ring-2 ring-action" : "border-line-control",
                     )}
                   >
                     <Ilustrasi className="w-24 shrink-0 rounded-md sm:w-full" />

@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: PageProps<"/kontrib
           {VANTAGES.map((v) => {
             const codes = ATTRIBUTE_ORDER.filter((c) => attributeVantage(c) === v);
             return (
-              <li key={v} className="card-link min-h-12 space-y-2 rounded-md border border-line-control p-4">
+              <li key={v} className="card-link min-h-12 space-y-2 rounded-md border-2 border-line-control p-4">
                 <h3 className="text-card">
                   <Link href={`/kontribusi/${encodeURIComponent(tempatId)}/${v}${q}`} className="stretch text-ink no-underline hover:underline">
                     {VANTAGE_LABEL[v]}

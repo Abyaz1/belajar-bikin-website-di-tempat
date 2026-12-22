@@ -17,6 +17,7 @@ import {
   attributeVantage,
 } from "@/lib/ui/copy";
 import { formatDate } from "@/lib/ui/format";
+import { JalurPemandu } from "@/lib/ui/jalur-pemandu";
 
 export function BagianPenilaian({
   place,
@@ -33,15 +34,15 @@ export function BagianPenilaian({
   const cautions = place.notes.filter((n) => n.verdict === "caution");
 
   return (
-    <section aria-labelledby="judul-penilaian" className="space-y-4">
-      <h2 id="judul-penilaian" className="text-section">
+    <section aria-labelledby="judul-penilaian" className="space-y-6">
+      <h2 id="judul-penilaian" className="sr-only">
         Penilaian
       </h2>
       <VerdictBadge key={profile} verdict={place.verdict} profile={profile} size="besar" stempel={0} />
 
       {checkedCount === 0 ? (
-        <div className="space-y-2 rounded-md border-2 border-dashed border-line-control p-4">
-          <p className="font-semibold">Belum ada satu pun bukti kondisi fisik untuk tempat ini.</p>
+        <div className="space-y-2 rounded-md border-2 border-dashed border-line-control p-4 md:p-6">
+          <p className="text-card">Belum ada satu pun bukti kondisi fisik untuk tempat ini.</p>
           <p>
             Yang kami punya hanya lokasinya. Kami tidak menebak: sampai ada foto yang lolos pemeriksaan, penilaiannya
             tetap &ldquo;belum dapat dipastikan&rdquo; untuk semua profil.
@@ -49,25 +50,33 @@ export function BagianPenilaian({
         </div>
       ) : null}
 
-      {blockers.length > 0 ? (
-        <div className="space-y-1">
-          <h3 className="text-card">Hambatan yang tercatat</h3>
-          <ul className="list-disc space-y-1 ps-6">
-            {blockers.map((n) => (
-              <li key={n.rule_id}>{n.message}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {cautions.length > 0 ? (
-        <div className="space-y-1">
-          <h3 className="text-card">Catatan</h3>
-          <ul className="list-disc space-y-1 ps-6">
-            {cautions.map((n) => (
-              <li key={n.rule_id}>{n.message}</li>
-            ))}
-          </ul>
+      {/* Ubin titik berarti "berhenti atau hati-hati": hanya tampil kalau ada
+          hambatan atau catatan yang ditulis tepat di bawahnya. */}
+      {blockers.length > 0 || cautions.length > 0 ? (
+        <div className="selebar-layar bg-accent">
+          <JalurPemandu />
+          <div className="isi-selebar-layar grid gap-6 py-6 md:grid-cols-2 md:py-8">
+            {blockers.length > 0 ? (
+              <div className="space-y-2">
+                <h3 className="text-card">Hambatan yang tercatat</h3>
+                <ul className="space-y-2 text-section">
+                  {blockers.map((n) => (
+                    <li key={n.rule_id}>{n.message}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {cautions.length > 0 ? (
+              <div className="space-y-2">
+                <h3 className="text-card">Catatan</h3>
+                <ul className="space-y-2">
+                  {cautions.map((n) => (
+                    <li key={n.rule_id}>{n.message}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -104,7 +113,7 @@ export function TabelTigaProfil({
 }) {
   return (
     <section aria-labelledby="judul-tiga" className="space-y-3">
-      <h2 id="judul-tiga" className="text-section">
+      <h2 id="judul-tiga" className="text-display">
         Fakta yang sama, tiga penilaian
       </h2>
       <p className="text-meta text-ink-muted">
@@ -158,7 +167,7 @@ export function BagianKondisiFisik({
   return (
     <section aria-labelledby="judul-kondisi" className="space-y-6">
       <div className="space-y-1">
-        <h2 id="judul-kondisi" className="text-section">
+        <h2 id="judul-kondisi" className="text-display">
           Kondisi fisik
         </h2>
         <p className="text-meta text-ink-muted">
@@ -181,7 +190,7 @@ export function BagianKondisiFisik({
         return (
           <section key={v} aria-labelledby={`judul-${v}`} className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id={`judul-${v}`} className="text-card">
+              <h3 id={`judul-${v}`} className="text-section">
                 {VANTAGE_LABEL[v]}
               </h3>
               <Link
@@ -194,7 +203,7 @@ export function BagianKondisiFisik({
             {/* Satu foto besar untuk seluruh titik pandang, lalu kondisinya.
                 Satu kiriman foto menjadi bukti semua kondisi di sini, jadi
                 mengulang foto yang sama di tiap baris hanya membingungkan. */}
-            <div className="overflow-hidden rounded-md border border-line bg-surface">
+            <div className="overflow-hidden rounded-md border-2 border-line-control bg-surface">
               <FotoTitikPandang sumber={fotoTitikPandang(rows)} adaBukti={rows.some((a) => a.status !== "belum_terverifikasi")} judul={VANTAGE_LABEL[v]} placeName={placeName} />
               <ul className="px-4">
                 {rows.map((a) => (

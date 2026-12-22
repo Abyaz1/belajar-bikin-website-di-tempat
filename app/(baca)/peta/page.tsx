@@ -67,7 +67,7 @@ export default async function Page({ searchParams }: PageProps<"/peta">) {
             </p>
           ) : null}
 
-          <details className="group w-fit rounded-lg border border-line bg-surface">
+          <details className="group w-fit rounded-lg border-2 border-line-control bg-surface">
             <summary className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-4 font-semibold">
               Keterangan penanda
             </summary>
@@ -87,7 +87,7 @@ export default async function Page({ searchParams }: PageProps<"/peta">) {
 
           <nav
             aria-label="Profil kebutuhan"
-            className="flex items-stretch gap-2 rounded-lg border border-line bg-surface p-2"
+            className="flex items-stretch gap-2 rounded-lg border-2 border-line-control bg-surface p-2"
           >
             <ul className="grid flex-1 grid-cols-3 gap-2">
               {PROFILES.map((p) => {

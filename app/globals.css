@@ -22,51 +22,51 @@
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
 
-  /* Source Serif 4 (OFL), disajikan dari berkas sendiri di /fonts: nol request
-     ke pihak ketiga. Cadangannya huruf serif sistem, jadi isi tetap terbaca
-     sebelum berkas terunduh dan menghormati setelan huruf OS. */
-  --font-serif: "Source Serif 4", Georgia, "Times New Roman", "Noto Serif", serif;
+  /* Atkinson Hyperlegible Next (OFL), dirancang Braille Institute untuk pembaca
+     berpenglihatan rendah: huruf yang mirip (I l 1, O 0) sengaja dibedakan.
+     Disajikan dari berkas sendiri di /fonts: nol request ke pihak ketiga. */
+  --font-utama: "Atkinson Hyperlegible Next", Verdana, system-ui, "Noto Sans", sans-serif;
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial,
     sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* ── Palet Broadsheet: kertas, tinta, dan dua tinta cetak ──
-     Arah desain 1b (artifact "Astara: empat arah redesign"). Nomor p1 sampai p6
-     dipertahankan supaya arahan penyesuaian cukup menyebut nomornya.
-     Rasio kontras (WCAG 2.1), dihitung ulang untuk palet ini:
-       tinta vs kertas = 14,86 · tinta redup vs kertas = 5,83 · putih vs aksi = 6,39
-       aksi vs kertas = 5,72 · tinta tebal vs putih = 14,07 · cyan garis vs kertas = 3,65
-     p2 sampai p4 dan p6 di bawah 3 terhadap kertas, jadi HANYA untuk latar,
-     garis dekoratif, dan aksen, tidak pernah untuk teks. */
-  --color-p1: #2d2b2b; /* kaki halaman, chip aktif */
-  --color-p2: #9b9797; /* ikon pasif, titik dekoratif */
-  --color-p3: #d7d3d3; /* garis dekoratif */
-  --color-p4: #eae7e7; /* latar bagian, hover */
-  --color-p5: #f3f2f2; /* kertas: latar halaman */
-  --color-p6: #cbeeff; /* cyan pucat: sorotan */
+  /* ── Palet "Jalur pemandu": hitam, putih, kuning ubin pemandu ──
+     Rasio kontras (WCAG 2.1):
+       tinta vs putih = 18,26 · tinta vs kuning = 11,76 · tinta vs p4 = 16,02
+       tinta redup vs putih = 7,81 · vs p4 = 6,86
+     Kuning hanya 1,55 terhadap putih, jadi HANYA untuk bidang latar dan aksen
+     di atas hitam, tidak pernah untuk teks, ikon, atau garis di atas putih. */
+  --color-p1: #151515; /* tinta: kaki halaman, tombol, chip aktif */
+  --color-p2: #8f8f8f; /* titik dan garis dekoratif di ilustrasi */
+  --color-p3: #d4d4d4; /* garis dekoratif */
+  --color-p4: #f0f0f0; /* latar bagian, hover */
+  --color-p5: #ffffff; /* latar halaman */
+  --color-p6: #ffc814; /* kuning ubin pemandu */
+
+  /* Relief ubin di <JalurPemandu>, dekoratif. */
+  --color-ubin-terang: #ffdf6b;
+  --color-ubin-gelap: #b98900;
+  --color-ubin-nat: #e0a800;
 
   /* ── Peran, dipetakan ke palet ── */
   --color-canvas: var(--color-p5);
-  --color-ink: #201e1d;
-  --color-ink-muted: #605d5d; /* 5,83 vs kertas · 5,38 vs p4 */
+  --color-ink: var(--color-p1);
+  --color-ink-muted: #525252;
   --color-surface: #ffffff; /* kartu dan kendali */
   --color-surface-alt: var(--color-p4);
   --color-line: var(--color-p3); /* DEKORATIF SAJA */
-  --color-line-control: #6b6868; /* 4,94 vs kertas (>= 3) */
+  --color-line-control: var(--color-p1);
 
   --color-brand: var(--color-p1);
-  --color-on-brand: #ffffff; /* 14,07 di atas p1 */
-  --color-on-brand-focus: #99e0ff; /* cincin fokus di atas p1, 9,69 */
+  --color-on-brand: #ffffff;
+  --color-on-brand-focus: var(--color-p6); /* cincin fokus di atas hitam, 11,76 */
   --color-accent: var(--color-p6);
-  --color-merek: #d82071; /* tanda merek dan nama Astara */
 
   /* ── Aksi dan fokus ──
-     Tombol utama berisi cyan tua (putih di atasnya 6,39). Cyan terang #0088b0
-     hanya 4,08 dengan teks putih, jadi tidak dipakai sebagai isian tombol.
-     Cincin fokus sewarna aksi; terlihat karena JARAKNYA 2px dari tombol. */
-  --color-action: #006786;
-  --color-focus-ring: #006786;
+     Cincin fokus sewarna tombol utama; terlihat karena JARAKNYA 2px. */
+  --color-action: var(--color-p1);
+  --color-focus-ring: var(--color-p1);
 
   /* ── Penilaian: warna semantik untuk "bisakah saya ke sana" ──
      Hanya badge penilaian, penanda peta, dan hitungan di beranda yang memakainya.
@@ -82,9 +82,9 @@
   --color-dapat-ink: #1d5e34; /* 6,02 di isian */
   --color-dapat-fill: #c8ebd2;
   --color-dapat-line: #2f8a50;
-  --color-belum-ink: #4a4746; /* 8,24 di kertas */
+  --color-belum-ink: #4a4746; /* 9,21 di putih */
   --color-belum-fill: transparent; /* tanpa isian: dibedakan dari bentuk tepi */
-  --color-belum-line: #8a8685;
+  --color-belum-line: #4a4746;
 
   /* ── Status bukti: seberapa yakin kita, BUKAN baik atau buruk ──
      Cyan dan magenta, tidak pernah hijau atau merah. Tiap status juga punya
@@ -107,22 +107,24 @@
   /* Dua ukuran pajangan (Hero dan Display). Keduanya mengalir mengikuti lebar
      layar di antara dua batas rem, jadi tetap ikut membesar saat pengguna
      memperbesar huruf. */
-  --text-hero: clamp(2rem, 1.25rem + 3vw, 3.5rem);
-  --text-hero--line-height: 1.15;
-  --text-hero--letter-spacing: -0.025em;
-  --text-hero--font-weight: 700;
+  --text-hero: clamp(2.5rem, 1.5rem + 4.4vw, 5.25rem);
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.03em;
+  --text-hero--font-weight: 800;
   --text-display: clamp(2rem, 1.5rem + 1.5vw, 2.5rem);
-  --text-display--line-height: 1.2;
-  --text-display--font-weight: 700;
-  --text-screen: 1.75rem;
-  --text-screen--line-height: 1.25;
-  --text-screen--font-weight: 700;
-  --text-section: 1.375rem;
-  --text-section--line-height: 1.3;
-  --text-section--font-weight: 700;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.015em;
+  --text-display--font-weight: 800;
+  --text-screen: clamp(1.875rem, 1.6rem + 1.2vw, 2.5rem);
+  --text-screen--line-height: 1.1;
+  --text-screen--letter-spacing: -0.015em;
+  --text-screen--font-weight: 800;
+  --text-section: 1.5rem;
+  --text-section--line-height: 1.2;
+  --text-section--font-weight: 800;
   --text-card: 1.125rem;
   --text-card--line-height: 1.35;
-  --text-card--font-weight: 600;
+  --text-card--font-weight: 700;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.5;
   --text-meta: 0.9375rem;
@@ -131,39 +133,31 @@
   --text-label--line-height: 1.3;
   --text-label--font-weight: 600;
 
-  /* Radius: 4 kecil, 8 kartu dan kendali, 16 panel mengambang, 999 pil. */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 16px;
+  /* Radius: sudut nyaris siku seperti ubin. Pil hanya untuk tanda bulat. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
   --radius-pill: 999px;
 
   /* Skala jarak satu-satunya: 4 8 12 16 24 32 48 64
      = kelas 1 2 3 4 6 8 12 16. Kelas lain jangan dipakai. */
 }
 
-/* Source Serif 4, huruf variabel: satu berkas melayani bobot 200 sampai 900. */
+/* Huruf variabel: satu berkas melayani bobot 200 sampai 800. */
 @font-face {
-  font-family: "Source Serif 4";
+  font-family: "Atkinson Hyperlegible Next";
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 200 800;
   font-display: swap;
-  src: url("/fonts/source-serif-4-latin-ext.woff2") format("woff2");
+  src: url("/fonts/atkinson-hyperlegible-next-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Source Serif 4";
+  font-family: "Atkinson Hyperlegible Next";
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 200 800;
   font-display: swap;
-  src: url("/fonts/source-serif-4-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Source Serif 4";
-  font-style: italic;
-  font-weight: 200 900;
-  font-display: swap;
-  src: url("/fonts/source-serif-4-italic-latin.woff2") format("woff2");
+  src: url("/fonts/atkinson-hyperlegible-next-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -182,7 +176,7 @@
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
-    font-family: var(--font-serif);
+    font-family: var(--font-utama);
     font-size: var(--text-body);
     line-height: 1.5;
   }
@@ -231,7 +225,7 @@
   }
 
   /* ── A1: fokus selalu terlihat ──
-     focus-ring dan action sama-sama warna 1. Cincin fokus di tombol
+     focus-ring dan action sama-sama hitam. Cincin fokus di tombol
      utama terlihat karena JARAKNYA, bukan warnanya: ia duduk di latar
      halaman, bukan di atas isian tombol. outline-offset 2px JANGAN diubah atau
      dihapus. Satu-satunya `outline: none` di produk ini ada di tautan kartu
@@ -256,7 +250,7 @@
     inset-block-start: 1rem;
   }
 
-  /* Di atas latar navy, cincin navy tidak terlihat: pakai biru pucat. */
+  /* Di atas latar hitam, cincin hitam tidak terlihat: pakai kuning. */
   .on-brand :where(a, button):focus-visible {
     outline-color: var(--color-on-brand-focus);
   }
@@ -264,6 +258,21 @@
 }
 
 @layer components {
+  /* Bidang selebar layar di dalam <main> yang lebarnya dibatasi. */
+  .selebar-layar {
+    margin-inline: calc(50% - 50vw);
+  }
+  .isi-selebar-layar {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    padding-inline: 0.75rem;
+  }
+  @media (min-width: 48rem) {
+    .isi-selebar-layar {
+      padding-inline: 1.5rem;
+    }
+  }
+
   /* Kartu yang seluruhnya satu sasaran tekan: tautan di judul diregangkan
      menutupi kartu, fokusnya digambar di kartu. Satu tautan, tanpa tautan
      bersarang, nama terbaca screen reader tetap pendek. */
@@ -283,30 +292,13 @@
     outline: 3px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
-  /* Kartu bertautan: terangkat sedikit dengan bayangan lembut saat disorot,
-     ilustrasi di dalamnya membesar pelan, panahnya bergeser ke kanan. */
+  /* Kartu bertautan: latarnya berubah saat disorot. Tanpa bayangan dan tanpa
+     gerak, sesuai bentuk datar arah "Jalur pemandu". */
   .card-link {
-    transition:
-      background-color 150ms ease-out,
-      border-color 150ms ease-out,
-      box-shadow 200ms ease-out,
-      translate 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 150ms ease-out;
   }
   .card-link:hover {
     background: var(--color-surface-alt);
-    border-color: var(--color-line-control);
-    box-shadow: 0 10px 24px -14px rgb(32 30 29 / 0.35);
-    translate: 0 -2px;
-  }
-  .card-link:active {
-    translate: 0 0;
-    box-shadow: none;
-  }
-  .card-link > svg:first-child {
-    transition: scale 300ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .card-link:hover > svg:first-child {
-    scale: 1.04;
   }
 
   /* Panah "›" di tautan dan tombol: bergeser saat induknya disorot. */
@@ -317,25 +309,6 @@
   :where(a, button):hover .panah,
   .card-link:hover .panah {
     translate: 0.25rem 0;
-  }
-
-  /* Tombol berbentuk pil (Buka peta, Cari, chip jenis, tombol sekunder):
-     terangkat 1px dengan bayangan lembut, kembali saat ditekan. */
-  :where(a, button).rounded-pill {
-    transition:
-      background-color 150ms ease-out,
-      border-color 150ms ease-out,
-      color 150ms ease-out,
-      box-shadow 200ms ease-out,
-      translate 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  :where(a, button).rounded-pill:hover {
-    translate: 0 -1px;
-    box-shadow: 0 6px 16px -8px rgb(32 30 29 / 0.4);
-  }
-  :where(a, button).rounded-pill:active {
-    translate: 0 0;
-    box-shadow: none;
   }
 
   /* Tanda merek di kepala halaman: pintunya miring sedikit saat disorot. */
@@ -373,7 +346,7 @@
     gap: 0.75rem;
     min-block-size: 3rem;
     padding: 0.75rem 1rem;
-    border: 1px solid var(--color-line-control);
+    border: 2px solid var(--color-line-control);
     border-radius: var(--radius-md);
     background: var(--color-surface);
     cursor: pointer;
@@ -385,9 +358,9 @@
     background: var(--color-surface-alt);
   }
   .choice:has(input:checked) {
-    border-width: 3px;
-    border-color: var(--color-action);
+    border-width: 4px;
     padding: calc(0.75rem - 2px) calc(1rem - 2px);
+    background: var(--color-accent);
   }
   .choice:has(input:focus-visible) {
     outline: 3px solid var(--color-focus-ring);
@@ -473,7 +446,7 @@
   background: var(--color-surface);
 }
 .leaflet-container .leaflet-bar a + a {
-  border-top: 2px solid var(--color-line);
+  border-top: 2px solid var(--color-line-control);
 }
 .leaflet-container .leaflet-bar a:hover {
   background: var(--color-surface-alt);
@@ -514,7 +487,7 @@
 
 /* Latar di balik dialog panduan: warna 1, tembus pandang. */
 .panduan::backdrop {
-  background: rgb(32 30 29 / 0.6);
+  background: rgb(21 21 21 / 0.7);
 }
 .panduan[open] {
   animation: panduan-masuk 300ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -557,16 +530,6 @@
   }
 }
 
-/* Kolom pilihan tanpa bingkai (formulir cari di beranda): panah kecil warna 1
-   supaya tetap terbaca sebagai dropdown. */
-.pilih {
-  padding-inline-end: 1.125rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23201e1d' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right center;
-  background-size: 0.875rem;
-}
-
 /* ── Kurangi gerakan ──
    Bukan mematikan semua animasi. Yang dibuang: perpindahan, skala, putaran,
    dan jeda (supaya isi tidak menunggu redup). Yang dipertahankan: perubahan
@@ -590,13 +553,7 @@
     animation-duration: 150ms;
   }
 
-  /* Efek sorot: warna dan bayangan tetap, gerak dihapus. */
-  .card-link:hover,
-  :where(a, button).rounded-pill:hover {
-    translate: none;
-    rotate: none;
-  }
-  .card-link:hover > svg:first-child,
+  /* Efek sorot: warna tetap, gerak dihapus. */
   .leaflet-marker-icon.leaflet-interactive:hover svg {
     scale: none;
   }

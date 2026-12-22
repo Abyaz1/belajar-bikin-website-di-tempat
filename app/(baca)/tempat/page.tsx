@@ -22,7 +22,7 @@ const JENIS: { label: string; q: string }[] = [
   { label: "Fasilitas kesehatan", q: "fasilitas kesehatan" },
 ];
 
-/** Banyak kartu per langkah: genap, supaya dua kolom di layar lebar terisi rata. */
+/** Banyak tempat per langkah. */
 const LANGKAH = 12;
 
 type Search = Awaited<PageProps<"/tempat">["searchParams"]>;
@@ -45,7 +45,7 @@ function href(profile: ProfileCode, q: string, penilaian: Verdict | null = null,
   return `/tempat?${p}`;
 }
 
-const CHIP = "inline-flex min-h-12 items-center rounded-pill border-2 px-5 font-semibold no-underline";
+const CHIP = "inline-flex min-h-12 items-center rounded-md border-2 px-4 font-semibold no-underline";
 const CHIP_AKTIF = "border-brand bg-brand text-on-brand";
 const CHIP_BIASA = "border-line-control bg-surface text-ink hover:border-brand hover:bg-surface-alt";
 
@@ -122,21 +122,21 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
             className="mt-1 block min-h-12 w-full rounded-md border-2 border-line-control px-3"
           />
         </div>
-        <Button type="submit" variant="sekunder">
+        <Button type="submit">
           Cari
         </Button>
       </form>
 
       {/* Saringan dilipat supaya kartu pertama terjangkau tanpa menggulir jauh di
           HP. Saringan yang aktif disebut di judulnya, jadi tidak pernah tersembunyi. */}
-      <details className="group rounded-md border border-line-control bg-surface">
+      <details className="group rounded-md border-2 border-line-control bg-surface">
         <summary className="flex min-h-12 list-none items-center justify-between gap-3 rounded-md px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
           <span>{saringanAktif.length > 0 ? `Saringan: ${saringanAktif.join(", ")}` : "Saring daftar"}</span>
           <span aria-hidden="true" className="text-section text-ink-muted group-open:rotate-90">
             ›
           </span>
         </summary>
-        <div className="space-y-4 border-t border-line p-4">
+        <div className="space-y-4 border-t-2 border-line-control p-4">
           {/* Pintasan pencarian per jenis tempat: satu ketukan, tanpa mengetik.
               Hanya tautan ke ?q=, tidak ada yang disimpan di peramban. */}
           <nav aria-label="Pintasan jenis tempat" className="space-y-2">
@@ -188,7 +188,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
 
       <section aria-labelledby="judul-daftar" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h2 id="judul-daftar" className="text-section">
+          <h2 id="judul-daftar" className="text-display">
             {q || penilaian
               ? `${places.length} tempat cocok${q ? ` dengan “${q}”` : ""}${penilaian ? `, ${VERDICT_LABEL[penilaian].toLowerCase()}` : ""}`
               : `${places.length} tempat`}
@@ -198,7 +198,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
           </Link>
         </div>
         {places.length === 0 ? (
-          <div className="space-y-2 rounded-md border border-line p-4">
+          <div className="space-y-2 border-t-2 border-line-control pt-4">
             <p>{q || penilaian ? "Tidak ada tempat yang cocok dengan saringan ini." : "Belum ada tempat di koridor ini."}</p>
             {q || penilaian ? (
               <Link href={href(profile, "")} className="inline-flex min-h-12 items-center">
@@ -207,7 +207,7 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
             ) : null}
           </div>
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="border-b-2 border-line-control">
             {terlihat.map((p, i) => (
               <PlaceCard
                 key={p.id}
@@ -232,16 +232,16 @@ export default async function Page({ searchParams }: PageProps<"/tempat">) {
       </section>
 
       {contohCocok.length > 0 ? (
-        <section aria-labelledby="judul-contoh" className="space-y-4">
+        <section aria-labelledby="judul-contoh" className="space-y-4 pt-8">
           <div className="space-y-2">
-            <h2 id="judul-contoh" className="text-section">
+            <h2 id="judul-contoh" className="text-display">
               Contoh dengan data demonstrasi ({contohCocok.length})
             </h2>
             <p className="text-meta text-ink-muted">
               Bukan tempat asli dan tidak ikut dihitung di atas. Isinya menunjukkan bentuk laporan yang sudah terisi.
             </p>
           </div>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="border-b-2 border-line-control">
             {contohCocok.map((p, i) => (
               <PlaceCard
                 key={p.id}
