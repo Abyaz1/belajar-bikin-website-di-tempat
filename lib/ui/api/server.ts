@@ -47,6 +47,16 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Catat sebab aslinya di sini, karena beberapa halaman menangkap galat ini dan
+ * tetap tampil dengan pesan "belum dapat dimuat". Tanpa catatan ini basis data
+ * yang mati tidak meninggalkan jejak apa pun di log.
+ */
+function gagalBaca(code: string, message: string, sebab: unknown): ApiError {
+  console.error(`Jalur baca ${code}:`, sebab);
+  return new ApiError(503, { code, message, measured: null, threshold: null });
+}
+
 export const getPlaces = cache(async function getPlaces(profile: ProfileCode): Promise<PlaceSummary[]> {
   // Jangan pernah dirender saat build: butuh basis data, dan isinya harus terkini.
   await connection();
@@ -67,12 +77,7 @@ export const getPlaces = cache(async function getPlaces(profile: ProfileCode): P
       ),
     );
   } catch (e) {
-    throw new ApiError(503, {
-      code: "PLACES_UNAVAILABLE",
-      message: e instanceof Error ? e.message : "Daftar tempat tidak dapat dibaca dari basis data.",
-      measured: null,
-      threshold: null,
-    });
+    throw gagalBaca("PLACES_UNAVAILABLE", "Daftar tempat tidak dapat dibaca dari basis data.", e);
   }
 });
 
@@ -97,12 +102,7 @@ export const getPlaceByProfiles = cache(async function getPlaceByProfiles(
       PROFILES.map((p) => [p, rakitRincian(tempat, states, tipe, foto, p, aturan)]),
     ) as Record<ProfileCode, PlaceDetail>;
   } catch (e) {
-    throw new ApiError(503, {
-      code: "PLACES_UNAVAILABLE",
-      message: e instanceof Error ? e.message : "Tempat tidak dapat dibaca dari basis data.",
-      measured: null,
-      threshold: null,
-    });
+    throw gagalBaca("PLACES_UNAVAILABLE", "Tempat tidak dapat dibaca dari basis data.", e);
   }
 });
 
@@ -147,12 +147,7 @@ export const getAudit = cache(async function getAudit(
       ...bahan,
     });
   } catch (e) {
-    throw new ApiError(503, {
-      code: "AUDIT_UNAVAILABLE",
-      message: e instanceof Error ? e.message : "Jejak audit tidak dapat dibaca dari basis data.",
-      measured: null,
-      threshold: null,
-    });
+    throw gagalBaca("AUDIT_UNAVAILABLE", "Jejak audit tidak dapat dibaca dari basis data.", e);
   }
 });
 
@@ -163,11 +158,6 @@ export const getProfiles = cache(async function getProfiles(): Promise<ProfileIn
     const { rules, minimum } = await muatAturan();
     return profilPublik(rules, minimum);
   } catch (e) {
-    throw new ApiError(503, {
-      code: "RULES_UNAVAILABLE",
-      message: e instanceof Error ? e.message : "Aturan profil tidak dapat dibaca dari basis data.",
-      measured: null,
-      threshold: null,
-    });
+    throw gagalBaca("RULES_UNAVAILABLE", "Aturan profil tidak dapat dibaca dari basis data.", e);
   }
 });
