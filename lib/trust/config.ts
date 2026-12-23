@@ -18,6 +18,10 @@ export const trustConfig = {
   /** C1 — kontribusi per kontributor per jam. Yang ditolak tetap dihitung. */
   rateLimitPerHour: num('RATE_LIMIT_PER_HOUR', 10),
 
+  /** Sesi anonim baru per jaringan per jam. Longgar karena satu wifi kampus
+   *  tampak sebagai satu alamat. */
+  newSessionsPerHour: num('NEW_SESSIONS_PER_HOUR', 20),
+
   /** C4 — server_received_at − client_captured_at, dalam detik.
    *  skewMaxAheadS juga dipakai C6b: fix tidak boleh datang dari masa depan. */
   skewMaxBehindS: num('SKEW_MAX_BEHIND_S', 180),

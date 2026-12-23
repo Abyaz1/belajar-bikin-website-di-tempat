@@ -9,10 +9,15 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
+import uuid
+
 import pytest
+import requests
 
 from conftest import (
     AKURASI_MAKS_M,
+    BASE_URL,
+    BATAS_SESI_BARU,
     MEASURED_WAJIB,
     RATE_LIMIT,
     SKEW_BELAKANG_S,
@@ -532,6 +537,38 @@ class TestGerbangSesiDanWaktu:
         assert b.status == 422
         e = b.galat("RATE_LIMITED")
         assert e is not None, f"jendela tidak habis walau {RATE_LIMIT} ditolak: {b.body}"
+
+
+@pytest.mark.skipif(
+    not any(h in BASE_URL for h in ("//localhost", "//127.0.0.1")),
+    reason="di deployment alamatnya alamat asli penguji, jadi jatahnya sendiri yang habis",
+)
+class TestBatasSesiBaru:
+    """C1 menghitung per sesi. Tanpa batas ini ia diputar dengan meminta sesi baru."""
+
+    @staticmethod
+    def _minta(alamat: str) -> requests.Response:
+        return requests.post(
+            f"{BASE_URL}/api/session", headers={"X-Forwarded-For": alamat}, timeout=20
+        )
+
+    def test_jaringan_yang_sama_berhenti_di_ambang(self):
+        # Jaringan /64 acak dari rentang dokumentasi, supaya uji bisa diulang.
+        acak = uuid.uuid4().hex
+        net = f"2001:db8:{acak[:4]}:{acak[4:8]}"
+        for i in range(BATAS_SESI_BARU):
+            # Entri pertama dan alamat dalam /64 berganti: keduanya tidak boleh menolong.
+            assert self._minta(f"198.51.100.{i}, {net}::{i + 1:x}").status_code == 200
+
+        r = self._minta(f"{net}::ffff")
+        assert r.status_code == 429, r.text
+        e = r.json()["errors"][0]
+        assert e["code"] == "SESSION_RATE_LIMITED"
+        assert e["measured"] and e["threshold"]
+        assert "set-cookie" not in r.headers
+
+        lain = f"2001:db8:{acak[8:12]}:{acak[12:16]}::1"
+        assert self._minta(lain).status_code == 200, "jaringan lain ikut terblokir"
 
 
 # ==========================================================================

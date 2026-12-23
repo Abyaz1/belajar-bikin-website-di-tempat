@@ -1375,3 +1375,23 @@ sekarang: pemeriksaan berkas berulang diuji pada 630 pasangan dan tidak pernah
 salah menolak, sementara penguatan lintas kontributor **tidak** terdeteksi lewat
 kemiripan citra — itu dihitung dari jumlah kontributor berbeda yang menyatakan
 nilai sama, bukan dari foto yang mirip.
+
+---
+
+## 45. Pembuatan sesi anonim dibatasi per jaringan
+
+**Kondisi di proposal:** Pembatas laju dirancang per kontributor. Entri 20 mengakui
+bahwa siapa pun bisa memutarnya dengan meminta sesi anonim baru.
+
+**Yang diubah:** Satu jaringan (alamat IPv4, atau /64 untuk IPv6) hanya boleh membuat
+20 sesi baru per jam. Hitungannya ada di tabel `sesi_baru`, terpisah dari jejak
+audit, berisi HMAC alamat dan bukan alamatnya. Baris yang lewat satu jam dihapus
+saat ada pembuatan sesi berikutnya.
+
+**Alasan perubahan:** Setiap kontribusi yang lolos memakai penyimpanan dan panggilan
+model. Tanpa batas ini, satu skrip bisa menghabiskan keduanya. Jejak audit tidak
+dipakai karena isinya permanen dan terbaca publik.
+
+**Dampak terhadap masalah inti:** Memutar pembatas laju kini menuntut banyak
+jaringan, bukan sekadar menghapus cookie. Batasnya diakui: orang yang berganti
+jaringan tetap bisa melakukannya, dan pengguna di satu wifi berbagi jatah yang sama.

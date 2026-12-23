@@ -1,7 +1,9 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { withTx } from '@/lib/trust/db';
 import { writeAudit } from '@/lib/trust/audit';
+import { alamatKlien, catatSesiBaru } from '@/lib/trust/batas-sesi';
+import { jsonError } from '@/lib/trust/errors';
 import {
   SESSION_COOKIE,
   createAnonymousContributor,
@@ -26,11 +28,16 @@ export async function POST() {
   const jar = await cookies();
   const existingId = verifySession(jar.get(SESSION_COOKIE)?.value);
 
-  const contributor = await withTx(async (c) => {
+  const alamat = alamatKlien((await headers()).get('x-forwarded-for'));
+
+  const hasil = await withTx(async (c) => {
     if (existingId) {
       const found = await findContributor(c, existingId);
-      if (found) return found;
+      if (found) return { contributor: found };
     }
+
+    const galat = await catatSesiBaru(c, alamat);
+    if (galat) return { galat };
 
     const created = await createAnonymousContributor(c);
     await writeAudit(c, {
@@ -41,8 +48,11 @@ export async function POST() {
       before: null,
       after: { kind: 'anonymous_session', display_handle: created.display_handle },
     });
-    return created;
+    return { contributor: created };
   });
+
+  if (hasil.galat) return jsonError(429, [hasil.galat]);
+  const { contributor } = hasil;
 
   const res = NextResponse.json({
     contributor_id: contributor.id,
@@ -61,7 +71,8 @@ export async function POST() {
  *
  * Alasannya bukan kerapian. C1 menghitung kontribusi PER KONTRIBUTOR, jadi
  * meminta sesi anonim baru adalah cara paling murah memutar satu-satunya
- * pembatas laju yang kita punya — dan siapa pun bisa melakukannya kapan saja.
+ * pembatas laju yang kita punya. lib/trust/batas-sesi.ts membatasinya per
+ * jaringan, tetapi orang yang berganti jaringan tetap bisa melakukannya.
  * Itu batas nyata lapisan ini. Batas yang tidak meninggalkan jejak tidak bisa
  * diukur, tidak bisa dilaporkan, dan tidak bisa dibela saat juri bertanya.
  * Maka dicatat, bukan disembunyikan.

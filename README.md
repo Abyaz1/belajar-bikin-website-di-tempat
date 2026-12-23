@@ -343,6 +343,23 @@ Resetnya tidak menghapus apa pun. Satu `audit_event` bertindakan
 `rate_limit_reset` ditulis beserta jumlah kontribusi sebelum reset, dan
 pemeriksaan C1 menghitung sejak reset terakhir itu. Jejak reset dicatat permanen pada tabel `audit_event` (`entity_type = 'contributor'`) untuk verifikasi dan audit sistem.
 
+#### Batas sesi baru per jaringan
+
+Satu jaringan hanya boleh membuat 20 sesi anonim baru per jam
+(`NEW_SESSIONS_PER_HOUR`), supaya batas kontribusi per sesi tidak bisa diputar
+dengan meminta sesi baru. Lewat batas, `/api/session` membalas 429. Sesi yang sudah
+ada tidak terpengaruh, dan permintaan dari komputer sendiri (loopback) tidak dihitung.
+
+Alamat jaringannya hanya disimpan sebagai HMAC di tabel `sesi_baru`, tidak masuk
+jejak audit, dan dihapus setelah lewat satu jam saat ada sesi baru berikutnya.
+
+Uji penolakan membuat satu sesi atau lebih per tes. Kalau diarahkan ke deployment,
+naikkan `NEW_SESSIONS_PER_HOUR` selama pengujian lalu kembalikan, karena semuanya
+datang dari satu alamat.
+
+Jalankan `npm run db:migrate` sebelum men-deploy versi ini. Tanpa tabel `sesi_baru`,
+pembuatan sesi gagal.
+
 #### Mengulang satu jalan uji yang gagal
 
 Tabel `evidence` bersifat append-only dan memang tidak boleh dibersihkan, jadi

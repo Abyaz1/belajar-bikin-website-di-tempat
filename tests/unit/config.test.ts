@@ -13,6 +13,7 @@ describe('konfigurasi terpusat sama dengan docs/00-KONTRAK.md §7', () => {
   it('memakai nilai kontrak yang dibekukan jam 10:00', () => {
     expect(trustConfig).toMatchObject({
       rateLimitPerHour: 10,
+      newSessionsPerHour: 20,
       skewMaxBehindS: 180,
       skewMaxAheadS: 60,
       geoMaxAccuracyM: 150,

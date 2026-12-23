@@ -5,7 +5,7 @@ import { isUuid } from './types';
 export const SESSION_COOKIE = 'kontribusi_sesi';
 const SESSION_MAX_AGE_S = 60 * 60 * 24 * 30;
 
-function secret(): Buffer {
+export function sessionSecret(): Buffer {
   const s = process.env.SESSION_SECRET;
   if (!s || s.length < 32) {
     throw new Error('SESSION_SECRET belum diisi atau kurang dari 32 karakter.');
@@ -23,7 +23,7 @@ function secret(): Buffer {
  * menutup celah, dan harus disebut begitu kalau juri bertanya.
  */
 export function signSession(contributorId: string): string {
-  const sig = createHmac('sha256', secret()).update(contributorId).digest('base64url');
+  const sig = createHmac('sha256', sessionSecret()).update(contributorId).digest('base64url');
   return `${contributorId}.${sig}`;
 }
 
@@ -36,7 +36,7 @@ export function verifySession(raw: string | undefined): string | null {
   if (!isUuid(id)) return null;
 
   const given = Buffer.from(raw.slice(dot + 1), 'base64url');
-  const want = createHmac('sha256', secret()).update(id).digest();
+  const want = createHmac('sha256', sessionSecret()).update(id).digest();
 
   if (given.length !== want.length) return null;
   if (!timingSafeEqual(given, want)) return null;
